@@ -1,0 +1,1629 @@
+{
+  "updatedAt": "2026-04-26T15:42:38.979Z",
+  "createdAt": "2026-04-26T09:22:25.014Z",
+  "id": "Vgh5aLPK5ds884gr",
+  "name": "Project \"BizBuySell Autoblog - Airtable + AI + WordPress (FIXED)\" for buyer Maco is valid from 23 April 2026 to 23 April 2027.",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const postData = $('WordPress - Publish Post').first().json;\nconst articleData = $('Code - Inject Images into Article').first().json;\n\nreturn [{\n  json: {\n    success: true,\n    message: '\u2705 Article published successfully!',\n    post_id: postData.id,\n    post_url: postData.link,\n    title: articleData.title,\n    keyword: articleData.keyword,\n    category_id: articleData.category_id,\n    published_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "86a870e3-f1f3-4019-bd4e-2e7a84b75ca3",
+      "name": "Code - Success Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4176,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1GjEoLba-ggA3tV6BTM8hZwxuYhg_dyg9vtLgSSC3nbE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "Published",
+            "row_number": 0,
+            "keyword": "={{ $('Code - Select Keyword').first().json.keyword }}"
+          },
+          "matchingColumns": [
+            "keyword"
+          ],
+          "schema": [
+            {
+              "id": "keyword",
+              "displayName": "keyword",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "article_instruction",
+              "displayName": "article_instruction",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "eaf9e0ab-1209-471a-88ab-f6c919a0ad95",
+      "name": "Airtable - Mark Published",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [
+        3952,
+        880
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "CONNECT_YOUR_OWN_CREDENTIALS",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://bizbuysell.blog/wp-json/wp/v2/posts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic bWFjb252YWxsZXk6M2pjOSBRVkxYIE5aRDggT0pZOSBvNEM2IHJPbXk="
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { title: $json.title || '', content: $json.final_html || $json.content || '', excerpt: $json.meta_description || '', slug: $json.slug || '', status: 'publish', categories: [$json.category_id || 1], featured_media: $json.featured_image_id || 0, meta: { _yoast_wpseo_metadesc: $json.meta_description || '', _yoast_wpseo_focuskw: $json.keyword || '' } } }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "8bdc5011-acfb-4676-af9e-2cba181ddd8c",
+      "name": "WordPress - Publish Post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3728,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const wpMediaItems = $('WordPress - Upload Images').all();\nconst articleData = $('Code - Parse Article').first().json;\nconst preparedItems = $('Code - Prepare Images').all();\n\nlet finalHtml = articleData.content || \"\";\nlet featuredImageId = 0;\nconst inlineImages = [];\n\nfor (let i = 0; i < wpMediaItems.length; i++) {\n  const wpMedia = wpMediaItems[i].json;\n  const prepared = preparedItems[i] ? preparedItems[i].json : {};\n  const imgUrl = wpMedia.source_url || (wpMedia.guid && wpMedia.guid.rendered) || \"\";\n\n  if (prepared.position === 'featured') {\n    featuredImageId = wpMedia.id;\n  } else if (imgUrl) {\n    inlineImages.push({\n      url: imgUrl,\n      id: wpMedia.id,\n      altText: prepared.altText || prepared.headingText || ''\n    });\n  }\n}\n\n// 1. Find all H2 tags\nconst h2Regex = /<h2[^>]*>([\\s\\S]*?)<\\/h2>/gi;\nconst allMatches = [...finalHtml.matchAll(h2Regex)];\n\n// 2. Filter out FAQ and Conclusion headings\nconst safeHeadings = allMatches.filter((match, index) => {\n  const text = match[1].toLowerCase();\n  const isLast = index === allMatches.length - 1;\n  const isFAQ = text.includes('faq') || text.includes('frequently asked') || text.includes('common questions');\n  const isConclusion = text.includes('conclusion') || text.includes('summary') || text.includes('final thoughts');\n  \n  // Rule: No image in FAQ, no image in Conclusion, and never after the VERY last heading\n  return !isFAQ && !isConclusion && !isLast;\n});\n\n// 3. Smart Placement\nif (safeHeadings.length > 0 && inlineImages.length > 0) {\n  // Use at most 2 images if content is short (only 1 or 2 safe headings)\n  // Otherwise use up to 3\n  const maxImagesToUse = safeHeadings.length <= 2 ? 1 : (safeHeadings.length <= 4 ? 2 : 3);\n  const numToInject = Math.min(inlineImages.length, maxImagesToUse);\n  \n  // Decide which safe headings to use (e.g., if we have 4 safe ones and need 2 images, use 1st and 3rd)\n  const step = Math.max(1, Math.floor(safeHeadings.length / numToInject));\n  const usedIndices = [];\n  \n  for (let i = 0; i < numToInject; i++) {\n    const targetIdx = i * step;\n    if (targetIdx < safeHeadings.length) {\n       usedIndices.push(safeHeadings[targetIdx]);\n    }\n  }\n\n  // Insert images (reverse order to keep indices correct)\n  for (let i = usedIndices.length - 1; i >= 0; i--) {\n    const match = usedIndices[i];\n    const img = inlineImages[i];\n    if (!match || !img) continue;\n\n    const insertAt = match.index + match[0].length;\n    const cleanAlt = (img.altText || match[1].replace(/<[^>]*>/g, '').trim()).replace(/[\\\"]/g, '');\n\n    const imgBlock = `\n<div class=\"article-image-container\" style=\"margin: 40px auto; text-align: center; max-width: 900px;\">\n  <img src=\"${img.url}\" alt=\"${cleanAlt}\" style=\"width: 100%; height: auto; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: block;\">\n  <p style=\"font-size: 13px; color: #777; margin-top: 12px; font-style: italic;\">Visual Guide: ${cleanAlt} &mdash; BizBuySell.blog</p>\n</div>\n`;\n    finalHtml = finalHtml.slice(0, insertAt) + imgBlock + finalHtml.slice(insertAt);\n  }\n}\n\nreturn [{\n  json: {\n    ...articleData,\n    final_html: finalHtml,\n    featured_image_id: featuredImageId\n  }\n}];"
+      },
+      "id": "9b2320ea-4353-40b3-b702-2a69dc5133fd",
+      "name": "Code - Inject Images into Article",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3504,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://bizbuysell.blog/wp-json/wp/v2/media",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic bWFjb252YWxsZXk6M2pjOSBRVkxYIE5aRDggT0pZOSBvNEM2IHJPbXk="
+            },
+            {
+              "name": "Content-Disposition",
+              "value": "={{ 'attachment; filename=\"' + ($json.fileName || 'image.png').replace(/\\.[^.]*$/, '').replace(/\\s+/g, '_') + '.webp\"' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "image/webp"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "180e4120-a462-4343-b997-8156a5e2c91e",
+      "name": "WordPress - Upload Images",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3280,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pass through all merged items - Runware already returns clean URLs\nconst items = $input.all();\nreturn items.map((item, i) => ({\n  json: {\n    url: item.json.url,\n    position: item.json.position || 'inline',\n    imageIndex: item.json.imageIndex !== undefined ? item.json.imageIndex : i,\n    altText: item.json.altText || '',\n    headingText: item.json.headingText || '',\n    fileName: (item.json.position === 'featured' ? 'featured' : `inline-${i}`) + '-' + Date.now().toString(36) + '.webp'\n  }\n}));"
+      },
+      "id": "306383e1-a3ae-4b7e-a515-0961008e728d",
+      "name": "Code - Prepare Images",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2608,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "id": "c9ecee46-e86c-4a80-9699-5a8f8a35aa5a",
+      "name": "Merge - Wait For All Images",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2384,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.first().json;\n\n// Check Mistral first, then Gemini, then fallback\nlet raw = '';\nif (inputJson.choices && inputJson.choices[0] && inputJson.choices[0].message) {\n    raw = inputJson.choices[0].message.content; // Mistral\n} else if (inputJson.candidates && inputJson.candidates[0] && inputJson.candidates[0].content) {\n    raw = inputJson.candidates[0].content.parts[0].text; // Gemini\n} else {\n    raw = inputJson.message?.content || JSON.stringify(inputJson);\n}\n\nlet clean = raw.replace(/```json/gi, '').replace(/```html/gi, '').replace(/```/g, '').trim();\n\nlet parsed;\ntry {\n  // Try finding the first { and matching its closing } by counting brackets\n  const firstBrace = clean.indexOf('{');\n  if (firstBrace === -1) throw new Error(\"No { found in AI response\");\n  \n  let braceCount = 0;\n  let lastBrace = -1;\n  let inString = false;\n  let escapeNext = false;\n  \n  for (let i = firstBrace; i < clean.length; i++) {\n    const char = clean[i];\n    if (escapeNext) {\n      escapeNext = false;\n      continue;\n    }\n    if (char === '\\\\') {\n      escapeNext = true;\n      continue;\n    }\n    if (char === '\"') {\n      inString = !inString;\n      continue;\n    }\n    if (!inString) {\n      if (char === '{') braceCount++;\n      else if (char === '}') {\n        braceCount--;\n        if (braceCount === 0) {\n          lastBrace = i;\n          break;\n        }\n      }\n    }\n  }\n  \n  if (lastBrace !== -1) {\n    let jsonStr = clean.substring(firstBrace, lastBrace + 1);\n    // Remove unescaped control characters (like raw newlines/tabs inside strings)\n    // that break JSON.parse. Note: actual escaped newlines (\\\\n) are 2 chars and safe.\n    jsonStr = jsonStr.replace(/[\\u0000-\\u001F]+/g, \" \");\n    \n    try {\n      parsed = JSON.parse(jsonStr);\n    } catch(err) {\n      // Fallback: If still fails, maybe there's a trailing comma\n      jsonStr = jsonStr.replace(/,\\s*([\\}\\]])/g, \"$1\");\n      parsed = JSON.parse(jsonStr);\n    }\n  } else {\n    throw new Error('Unbalanced braces. Could not find end of JSON object.');\n  }\n} catch(e) {\n  throw new Error('Failed to parse AI JSON: ' + e.message + '\\nRaw response preview: ' + clean.substring(0, 300));\n}\n\nconst keywordData = $(\"Code - Select Keyword\").first().json;\n\nconst title = parsed.title || 'Untitled Article';\nconst slug = parsed.slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');\n\nlet finalContent = parsed.content || '';\n\n// 1. Remove ANY <h1> tags from the content\nfinalContent = finalContent.replace(/<h1[^>]*>.*?<\\/h1>/gi, '');\n\n// 2. Remove the article title if it was output as plain text at the top\nconst escapedTitle = title.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst titleRegex = new RegExp(`^\\\\s*${escapedTitle}\\\\s*(?:<br\\\\s*\\\\/?>\\\\s*)*`, 'i');\nfinalContent = finalContent.replace(titleRegex, '');\n\n// 3. Remove [IMAGE_1] if it appears at the very beginning\nfinalContent = finalContent.replace(/^(\\s*<br\\s*\\/?>\\s*)*\\[IMAGE_1\\](\\s*<br\\s*\\/?>\\s*)*/i, '');\n\n// Clean up empty article tags\nfinalContent = finalContent.replace(/^\\s*<article[^>]*>\\s*/i, '');\nfinalContent = finalContent.replace(/\\s*<\\/article>\\s*$/i, '');\n\nreturn [{\n  json: {\n    title: title,\n    meta_description: parsed.meta_description || '',\n    slug: slug,\n    content: finalContent.trim(),\n    image_prompts: parsed.image_prompts || [],\n    category_id: parseInt(keywordData.category_id) || 1,\n    category_name: keywordData.category_name || '',\n    keyword: keywordData.keyword || '',\n    record_id: keywordData.record_id || ''\n  }\n}];"
+      },
+      "id": "061287da-3392-4ec5-a96e-64af505efb43",
+      "name": "Code - Parse Article",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1936,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const GEMINI_KEY = \"YOUR_GEMINI_API_KEY\";\n\nconst keywordData = $(\"Code - Select Keyword\").first().json;\nconst keyword = keywordData.keyword || \"Business Acquisition\";\nconst category = keywordData.category_name || \"General\";\n\nconst promptText = `TASK: Write the ULTIMATE, 100% ORIGINAL business authority article (1200-1500 words).\nFOCUS: Texas, Ohio, Kentucky, Pennsylvania.\n\nTOPIC: ${keyword}\nCATEGORY: ${category}\n\nREQUIRED SECTIONS (MUST BE PRESENT):\n1. HOOK INTRO: Engaging, unique, no plagiarism.\n2. CORE CONTENT: 5-6 H2 headings with deep analysis.\n3. BULLET POINTS: Use clearly formatted <ul>/<li> for actionable facts.\n4. QUOTES: Include 1-2 \"Industry Expert\" pull-quotes (e.g., <blockquote>).\n5. DATA/ANALYTICS: Mention realistic market trends, percentages, or financial benchmarks.\n6. COMPARISON TABLE: A complex <table> comparing 3-4 variables related to the topic.\n7. FAQ SECTION: 4-5 high-value questions using <details> and <summary>.\n8. CONCLUSION: Professional summary with a clear takeaway.\n\nSTRICT GUIDELINES:\n- ZERO PLAGIARISM: Craft every word fresh. No generic filler.\n- FORMAT: HTML output within a JSON object.\n- IMAGES: Provide 4 highly descriptive prompts for FLUX (1-Featured, 1-Infographic Style, 2-Professional Photos).\n\nJSON SCHEMA:\n{\n  \"title\": \"Unique SEO Title\",\n  \"meta_description\": \"Compelling description\",\n  \"slug\": \"unique-slug\",\n  \"content\": \"Full HTML including Table, Blockquotes, Bullets, and FAQ\",\n  \"image_prompts\": [\"Prompt1\", \"Prompt2\", \"Prompt3\", \"Prompt4\"]\n}`;\n\nconst callGemini = async (model) => {\n  return await this.helpers.httpRequest({\n    method: \"POST\",\n    url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,\n    headers: { \"Content-Type\": \"application/json\" },\n    body: {\n      contents: [{ parts: [{ text: promptText }] }],\n      generationConfig: { \n        maxOutputTokens: 8192, \n        temperature: 0.82,\n        responseMimeType: \"application/json\"\n      }\n    },\n    json: true\n  });\n};\n\nlet response;\ntry {\n  response = await callGemini(\"gemini-flash-latest\");\n} catch (err) {\n  const msg = String(err.message || \"\");\n  if (msg.includes(\"429\")) {\n    await new Promise(r => setTimeout(r, 20000));\n    response = await callGemini(\"gemini-flash-latest\");\n  } else {\n     response = await callGemini(\"gemini-1.5-flash\");\n  }\n}\n\nif (!response) throw new Error(\"No response from Gemini\");\nreturn [{ json: response }];"
+      },
+      "id": "551cd088-56fc-4487-8d35-3fd5af70ecae",
+      "name": "Gemini - Generate Article",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nif (items.length === 0) return [];\n\n// YOUR WP CATEGORY MAPPING\nconst categoryMap = {\n  \"Buying A Business\": 40,\n  \"Entrepreneurship\": 1,\n  \"SBA\": 42,\n  \"Selling A Business\": 41\n};\n\n// If input is from Gemini (Topic Generator)\nif (items[0].json.candidates) {\n    const data = items[0].json;\n    const ai = data.candidates[0]?.content?.parts[0]?.text || \"{}\";\n    try {\n        const parsed = JSON.parse(ai.replace(/```json/g, \"\").replace(/```/g, \"\").trim());\n        const catName = parsed.category_name || \"Entrepreneurship\";\n        return [{ json: { \n            keyword: parsed.keyword, \n            category_name: catName,\n            category_id: categoryMap[catName] || 1,\n            record_id: \"\" \n        } }];\n    } catch(e) {\n        return [{ json: { keyword: ai, category_name: \"Entrepreneurship\", category_id: 1, record_id: \"\" } }];\n    }\n}\n\n// If input is from Google Sheets (Rows)\nfor (const item of items) {\n    const data = item.json;\n    const status = (data.Status || data.status || \"\").toString().toLowerCase().trim();\n    const keyword = data.Keyword || data.keyword || \"\";\n    const sheetCat = data.Category || data.category || \"Entrepreneurship\";\n    \n    if (keyword && status === \"pending\") {\n        // SMART MATCH: Find ID based on Category Name\n        let finalCatId = data.CategoryID || data.category_id || \"\";\n        \n        // If ID is missing, lookup name in map\n        if (!finalCatId) {\n            finalCatId = categoryMap[sheetCat] || 1; // Default to ID 1 (Entrepreneurship)\n        }\n\n        return [{ json: {\n            keyword: keyword,\n            category_name: sheetCat,\n            category_id: finalCatId,\n            record_id: data.row_number || data.id || \"\",\n            custom_prompt: data.Instructions || data.instructions || \"\"\n        } }];\n    }\n}\n\nreturn [];"
+      },
+      "id": "647696c9-9836-4880-9ee0-6e3a3eb31d61",
+      "name": "Code - Select Keyword",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const GEMINI_KEY = \"YOUR_GEMINI_API_KEY\";\nconst category_id = $(\"Code - Determine Rotation\").first().json.next_category_id;\n\nconst categoryMap = {\n  40: \"Buying a Business in the USA\",\n  1:  \"US Entrepreneurship\",\n  42: \"SBA Loans & US Small Business Financing\",\n  41: \"Selling a Business (US Market Focus)\"\n};\nconst category_name = categoryMap[category_id] || \"US Business\";\nconst randomSeed = Math.floor(Math.random() * 9999);\n\nconst promptText = `You are a US SEO keyword researcher. Return ONLY valid JSON (no markdown).\n\nGenerate 1 unique, highly specific, US-centric long-tail SEO keyword for this category:\nCategory: ${category_name} (ID: ${category_id})\nSeed for uniqueness: ${randomSeed}\n\nRules:\n- 5-10 word long-tail phrase with high US search intent\n- Focus on US states: Texas, Ohio, Kentucky, Pennsylvania\n- Include US-specific terms (SBA, LLC, EBITDA, IRS, 401k, etc.)\n- NO Australian or European references\n- Avoid repeating previously used keywords (use seed for variation)\n\nReturn ONLY:\n{\"keyword\":\"the specific long-tail phrase\",\"category_name\":\"${category_name}\",\"category_id\":\"${category_id}\"}`;\n\nconst callGemini = async (model) => {\n  return await this.helpers.httpRequest({\n    method: \"POST\",\n    url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,\n    headers: { \"Content-Type\": \"application/json\" },\n    body: {\n      contents: [{ parts: [{ text: promptText }] }],\n      generationConfig: { maxOutputTokens: 200, temperature: 1.0 }\n    },\n    json: true\n  });\n};\n\nlet response;\ntry {\n  response = await callGemini(\"gemini-flash-latest\");\n} catch (err) {\n  const msg = String(err.message || \"\");\n  if (msg.includes(\"429\")) {\n    await new Promise(r => setTimeout(r, 20000));\n    response = await callGemini(\"gemini-flash-latest\");\n  } else {\n    throw new Error(\"Gemini Topic Error: \" + msg);\n  }\n}\n\nif (!response) throw new Error(\"No response from Gemini\");\n\nlet raw = \"\";\nif (response.candidates && response.candidates[0]?.content?.parts[0]?.text) {\n  raw = response.candidates[0].content.parts[0].text;\n} else {\n  throw new Error(\"Unexpected Gemini response: \" + JSON.stringify(response).substring(0, 200));\n}\n\nlet parsed;\ntry {\n  const clean = raw.replace(/```json/gi, \"\").replace(/```/g, \"\").trim();\n  const firstBrace = clean.indexOf(\"{\");\n  const lastBrace = clean.lastIndexOf(\"}\");\n  if (firstBrace !== -1 && lastBrace !== -1) {\n    parsed = JSON.parse(clean.substring(firstBrace, lastBrace + 1));\n  } else {\n    throw new Error(\"No JSON found\");\n  }\n} catch (e) {\n  throw new Error(\"Failed to parse topic JSON: \" + raw.substring(0, 200));\n}\n\nreturn [{ json: {\n  keyword: parsed.keyword || raw,\n  category_name: parsed.category_name || category_name,\n  category_id: parsed.category_id || category_id\n} }];"
+      },
+      "id": "26e2a041-c818-477d-9ed6-31b67412051e",
+      "name": "Gemini - Generate Topic",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        952
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "check-keyword",
+              "leftValue": "={{ $json.fields?.keyword || $json.keyword || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f5dbc546-93ca-4c08-a024-7a4196c4d889",
+      "name": "IF - Record Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1GjEoLba-ggA3tV6BTM8hZwxuYhg_dyg9vtLgSSC3nbE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "9b7c8706-42e8-408f-b4a1-0035641febe8",
+      "name": "Airtable - Get Pending Keyword",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [
+        816,
+        880
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "CONNECT_YOUR_OWN_CREDENTIALS",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const lastEntry = $input.first()?.json?.fields || {};\nconst lastCat = parseInt(lastEntry.category_id);\n\n// Rotation: 40 (Buying) -> 1 (Entr) -> 42 (SBA) -> 41 (Selling)\nconst cycle = [40, 1, 42, 41];\nlet nextIndex = 0;\n\nif (lastCat && cycle.includes(lastCat)) {\n  nextIndex = (cycle.indexOf(lastCat) + 1) % cycle.length;\n}\n\nreturn [{\n  json: {\n    next_category_id: cycle[nextIndex]\n  }\n}];"
+      },
+      "id": "f1fdb588-9984-45da-8837-117f25a0fa10",
+      "name": "Code - Determine Rotation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1GjEoLba-ggA3tV6BTM8hZwxuYhg_dyg9vtLgSSC3nbE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "49c9c910-61b4-4af2-b588-c72bfb5415f8",
+      "name": "Airtable - Get Last Published",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [
+        368,
+        880
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "CONNECT_YOUR_OWN_CREDENTIALS",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 14 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "5b298741-e3e9-4a4e-930b-c4b8a061c8b3",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        144,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "resize",
+        "width": 1200,
+        "height": 630,
+        "resizeOption": "fill",
+        "options": {
+          "format": "webp"
+        }
+      },
+      "id": "84b99c8d-72df-405b-af05-71d418f6b2d1",
+      "name": "Edit Image - Resize & WebP",
+      "type": "n8n-nodes-base.editImage",
+      "typeVersion": 1,
+      "position": [
+        3056,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (compatible; n8n-bot/1.0)"
+            },
+            {
+              "name": "Accept",
+              "value": "image/*,*/*"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 5
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "c0491c77-cc76-4e82-b146-6d0249a76203",
+      "name": "HTTP Request - Download Images",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2832,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const articleData = $(\"Code - Parse Article\").first().json;\nconst keyword = articleData.keyword || 'business acquisition';\nconst title = articleData.title || keyword;\nconst prompts = articleData.image_prompts || [];\n\nlet rawPrompt = '';\nconst idx = 0;\nif (Array.isArray(prompts) && prompts[idx]) {\n  rawPrompt = prompts[idx];\n} else if (typeof prompts === 'string') {\n  rawPrompt = prompts.split(',')[idx] || prompts;\n} else {\n  rawPrompt = title;\n}\n\nif (!rawPrompt || rawPrompt.length < 3) rawPrompt = title;\n\nconst cleanPrompt = String(rawPrompt)\n  .replace(/[\\r\\n]/g, ' ')\n  .replace(/[\\\\\"]/g, '') \n  .replace(/[^\\x20-\\x7E]/g, '')\n  .trim();\n\nconst isFeatured = idx === 0;\nlet finalPrompt;\nif (isFeatured) {\n  finalPrompt = `Professional business photograph: ${cleanPrompt}. High resolution, 8k.`;\n} else {\n  const isEven = idx % 2 === 0;\n  finalPrompt = isEven \n    ? `Business infographic illustration: ${cleanPrompt}. Minimalist vector style.`\n    : `Professional office photograph: ${cleanPrompt}. High quality stock photo.`;\n}\n\n// Generate valid UUIDv4 for Runware\nconst uuidv4 = () => {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n};\n\nconst apiKey = 'YOUR_RUNWARE_API_KEY';\nconst taskUUID = uuidv4();\n\nconst requestBody = [{\n  taskType: 'imageInference',\n  taskUUID: taskUUID,\n  positivePrompt: finalPrompt.substring(0, 450),\n  width: isFeatured ? 1216 : 1024,\n  height: isFeatured ? 832 : 576,\n  model: 'runware:100@1',\n  numberResults: 1,\n  outputFormat: 'WEBP'\n}];\n\ntry {\n  const response = await this.helpers.httpRequest({\n    method: 'POST',\n    url: 'https://api.runware.ai/v1',\n    headers: {\n      'Authorization': `Bearer ${apiKey}`,\n      'Content-Type': 'application/json'\n    },\n    body: requestBody,\n    json: true\n  });\n\n  if (response.error || (response.errors && response.errors.length > 0)) {\n     const errObj = response.error || response.errors[0];\n     throw new Error(`Runware API Error: ${errObj.message || JSON.stringify(errObj)}`);\n  }\n\n  const imageData = response.data && response.data[0];\n  if (!imageData || !imageData.imageURL) {\n     throw new Error(`Runware No Image: ${JSON.stringify(response).substring(0, 200)}`);\n  }\n\n  return [{ json: {\n    url: imageData.imageURL,\n    position: isFeatured ? 'featured' : 'inline',\n    imageIndex: idx,\n    altText: title.replace(/[\\\\\"]/g, ''),\n    source: 'Runware-FLUX'\n  } }];\n} catch (err) {\n  throw new Error(`Runware Node Failed [${idx}]: ${err.message}`);\n}"
+      },
+      "id": "883b0872-4966-4d54-864a-44f914a8497e",
+      "name": "Runware - Featured Image",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const articleData = $(\"Code - Parse Article\").first().json;\nconst keyword = articleData.keyword || 'business acquisition';\nconst title = articleData.title || keyword;\nconst prompts = articleData.image_prompts || [];\n\nlet rawPrompt = '';\nconst idx = 1;\nif (Array.isArray(prompts) && prompts[idx]) {\n  rawPrompt = prompts[idx];\n} else if (typeof prompts === 'string') {\n  rawPrompt = prompts.split(',')[idx] || prompts;\n} else {\n  rawPrompt = title;\n}\n\nif (!rawPrompt || rawPrompt.length < 3) rawPrompt = title;\n\nconst cleanPrompt = String(rawPrompt)\n  .replace(/[\\r\\n]/g, ' ')\n  .replace(/[\\\\\"]/g, '') \n  .replace(/[^\\x20-\\x7E]/g, '')\n  .trim();\n\nconst isFeatured = idx === 0;\nlet finalPrompt;\nif (isFeatured) {\n  finalPrompt = `Professional business photograph: ${cleanPrompt}. High resolution, 8k.`;\n} else {\n  const isEven = idx % 2 === 0;\n  finalPrompt = isEven \n    ? `Business infographic illustration: ${cleanPrompt}. Minimalist vector style.`\n    : `Professional office photograph: ${cleanPrompt}. High quality stock photo.`;\n}\n\n// Generate valid UUIDv4 for Runware\nconst uuidv4 = () => {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n};\n\nconst apiKey = 'YOUR_RUNWARE_API_KEY';\nconst taskUUID = uuidv4();\n\nconst requestBody = [{\n  taskType: 'imageInference',\n  taskUUID: taskUUID,\n  positivePrompt: finalPrompt.substring(0, 450),\n  width: isFeatured ? 1216 : 1024,\n  height: isFeatured ? 832 : 576,\n  model: 'runware:100@1',\n  numberResults: 1,\n  outputFormat: 'WEBP'\n}];\n\ntry {\n  const response = await this.helpers.httpRequest({\n    method: 'POST',\n    url: 'https://api.runware.ai/v1',\n    headers: {\n      'Authorization': `Bearer ${apiKey}`,\n      'Content-Type': 'application/json'\n    },\n    body: requestBody,\n    json: true\n  });\n\n  if (response.error || (response.errors && response.errors.length > 0)) {\n     const errObj = response.error || response.errors[0];\n     throw new Error(`Runware API Error: ${errObj.message || JSON.stringify(errObj)}`);\n  }\n\n  const imageData = response.data && response.data[0];\n  if (!imageData || !imageData.imageURL) {\n     throw new Error(`Runware No Image: ${JSON.stringify(response).substring(0, 200)}`);\n  }\n\n  return [{ json: {\n    url: imageData.imageURL,\n    position: isFeatured ? 'featured' : 'inline',\n    imageIndex: idx,\n    altText: title.replace(/[\\\\\"]/g, ''),\n    source: 'Runware-FLUX'\n  } }];\n} catch (err) {\n  throw new Error(`Runware Node Failed [${idx}]: ${err.message}`);\n}"
+      },
+      "id": "482562b1-1f96-43c2-b57b-68d995efe67b",
+      "name": "Runware - Inline Image 1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const articleData = $(\"Code - Parse Article\").first().json;\nconst keyword = articleData.keyword || 'business acquisition';\nconst title = articleData.title || keyword;\nconst prompts = articleData.image_prompts || [];\n\nlet rawPrompt = '';\nconst idx = 2;\nif (Array.isArray(prompts) && prompts[idx]) {\n  rawPrompt = prompts[idx];\n} else if (typeof prompts === 'string') {\n  rawPrompt = prompts.split(',')[idx] || prompts;\n} else {\n  rawPrompt = title;\n}\n\nif (!rawPrompt || rawPrompt.length < 3) rawPrompt = title;\n\nconst cleanPrompt = String(rawPrompt)\n  .replace(/[\\r\\n]/g, ' ')\n  .replace(/[\\\\\"]/g, '') \n  .replace(/[^\\x20-\\x7E]/g, '')\n  .trim();\n\nconst isFeatured = idx === 0;\nlet finalPrompt;\nif (isFeatured) {\n  finalPrompt = `Professional business photograph: ${cleanPrompt}. High resolution, 8k.`;\n} else {\n  const isEven = idx % 2 === 0;\n  finalPrompt = isEven \n    ? `Business infographic illustration: ${cleanPrompt}. Minimalist vector style.`\n    : `Professional office photograph: ${cleanPrompt}. High quality stock photo.`;\n}\n\n// Generate valid UUIDv4 for Runware\nconst uuidv4 = () => {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n};\n\nconst apiKey = 'YOUR_RUNWARE_API_KEY';\nconst taskUUID = uuidv4();\n\nconst requestBody = [{\n  taskType: 'imageInference',\n  taskUUID: taskUUID,\n  positivePrompt: finalPrompt.substring(0, 450),\n  width: isFeatured ? 1216 : 1024,\n  height: isFeatured ? 832 : 576,\n  model: 'runware:100@1',\n  numberResults: 1,\n  outputFormat: 'WEBP'\n}];\n\ntry {\n  const response = await this.helpers.httpRequest({\n    method: 'POST',\n    url: 'https://api.runware.ai/v1',\n    headers: {\n      'Authorization': `Bearer ${apiKey}`,\n      'Content-Type': 'application/json'\n    },\n    body: requestBody,\n    json: true\n  });\n\n  if (response.error || (response.errors && response.errors.length > 0)) {\n     const errObj = response.error || response.errors[0];\n     throw new Error(`Runware API Error: ${errObj.message || JSON.stringify(errObj)}`);\n  }\n\n  const imageData = response.data && response.data[0];\n  if (!imageData || !imageData.imageURL) {\n     throw new Error(`Runware No Image: ${JSON.stringify(response).substring(0, 200)}`);\n  }\n\n  return [{ json: {\n    url: imageData.imageURL,\n    position: isFeatured ? 'featured' : 'inline',\n    imageIndex: idx,\n    altText: title.replace(/[\\\\\"]/g, ''),\n    source: 'Runware-FLUX'\n  } }];\n} catch (err) {\n  throw new Error(`Runware Node Failed [${idx}]: ${err.message}`);\n}"
+      },
+      "id": "ecbce531-1ab2-4dce-bec0-f9b389e29d6a",
+      "name": "Runware - Inline Image 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const articleData = $(\"Code - Parse Article\").first().json;\nconst keyword = articleData.keyword || 'business acquisition';\nconst title = articleData.title || keyword;\nconst prompts = articleData.image_prompts || [];\n\nlet rawPrompt = '';\nconst idx = 3;\nif (Array.isArray(prompts) && prompts[idx]) {\n  rawPrompt = prompts[idx];\n} else if (typeof prompts === 'string') {\n  rawPrompt = prompts.split(',')[idx] || prompts;\n} else {\n  rawPrompt = title;\n}\n\nif (!rawPrompt || rawPrompt.length < 3) rawPrompt = title;\n\nconst cleanPrompt = String(rawPrompt)\n  .replace(/[\\r\\n]/g, ' ')\n  .replace(/[\\\\\"]/g, '') \n  .replace(/[^\\x20-\\x7E]/g, '')\n  .trim();\n\nconst isFeatured = idx === 0;\nlet finalPrompt;\nif (isFeatured) {\n  finalPrompt = `Professional business photograph: ${cleanPrompt}. High resolution, 8k.`;\n} else {\n  const isEven = idx % 2 === 0;\n  finalPrompt = isEven \n    ? `Business infographic illustration: ${cleanPrompt}. Minimalist vector style.`\n    : `Professional office photograph: ${cleanPrompt}. High quality stock photo.`;\n}\n\n// Generate valid UUIDv4 for Runware\nconst uuidv4 = () => {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n};\n\nconst apiKey = 'YOUR_RUNWARE_API_KEY';\nconst taskUUID = uuidv4();\n\nconst requestBody = [{\n  taskType: 'imageInference',\n  taskUUID: taskUUID,\n  positivePrompt: finalPrompt.substring(0, 450),\n  width: isFeatured ? 1216 : 1024,\n  height: isFeatured ? 832 : 576,\n  model: 'runware:100@1',\n  numberResults: 1,\n  outputFormat: 'WEBP'\n}];\n\ntry {\n  const response = await this.helpers.httpRequest({\n    method: 'POST',\n    url: 'https://api.runware.ai/v1',\n    headers: {\n      'Authorization': `Bearer ${apiKey}`,\n      'Content-Type': 'application/json'\n    },\n    body: requestBody,\n    json: true\n  });\n\n  if (response.error || (response.errors && response.errors.length > 0)) {\n     const errObj = response.error || response.errors[0];\n     throw new Error(`Runware API Error: ${errObj.message || JSON.stringify(errObj)}`);\n  }\n\n  const imageData = response.data && response.data[0];\n  if (!imageData || !imageData.imageURL) {\n     throw new Error(`Runware No Image: ${JSON.stringify(response).substring(0, 200)}`);\n  }\n\n  return [{ json: {\n    url: imageData.imageURL,\n    position: isFeatured ? 'featured' : 'inline',\n    imageIndex: idx,\n    altText: title.replace(/[\\\\\"]/g, ''),\n    source: 'Runware-FLUX'\n  } }];\n} catch (err) {\n  throw new Error(`Runware Node Failed [${idx}]: ${err.message}`);\n}"
+      },
+      "id": "fc80d49f-4ea4-485e-8c18-60378c4d1771",
+      "name": "Runware - Inline Image 3",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        1168
+      ]
+    }
+  ],
+  "connections": {
+    "Airtable - Mark Published": {
+      "main": [
+        [
+          {
+            "node": "Code - Success Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WordPress - Publish Post": {
+      "main": [
+        [
+          {
+            "node": "Airtable - Mark Published",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Inject Images into Article": {
+      "main": [
+        [
+          {
+            "node": "WordPress - Publish Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WordPress - Upload Images": {
+      "main": [
+        [
+          {
+            "node": "Code - Inject Images into Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Prepare Images": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Download Images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge - Wait For All Images": {
+      "main": [
+        [
+          {
+            "node": "Code - Prepare Images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Generate Article": {
+      "main": [
+        [
+          {
+            "node": "Code - Parse Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Select Keyword": {
+      "main": [
+        [
+          {
+            "node": "Gemini - Generate Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - Generate Topic": {
+      "main": [
+        [
+          {
+            "node": "Code - Select Keyword",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Record Found?": {
+      "main": [
+        [
+          {
+            "node": "Code - Select Keyword",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gemini - Generate Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Get Pending Keyword": {
+      "main": [
+        [
+          {
+            "node": "IF - Record Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Determine Rotation": {
+      "main": [
+        [
+          {
+            "node": "Airtable - Get Pending Keyword",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Get Last Published": {
+      "main": [
+        [
+          {
+            "node": "Code - Determine Rotation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Airtable - Get Last Published",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Image - Resize & WebP": {
+      "main": [
+        [
+          {
+            "node": "WordPress - Upload Images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Download Images": {
+      "main": [
+        [
+          {
+            "node": "Edit Image - Resize & WebP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Parse Article": {
+      "main": [
+        [
+          {
+            "node": "Runware - Featured Image",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Runware - Inline Image 1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Runware - Inline Image 2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Runware - Inline Image 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Runware - Featured Image": {
+      "main": [
+        [
+          {
+            "node": "Merge - Wait For All Images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Runware - Inline Image 1": {
+      "main": [
+        [
+          {
+            "node": "Merge - Wait For All Images",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Runware - Inline Image 2": {
+      "main": [
+        [
+          {
+            "node": "Merge - Wait For All Images",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Runware - Inline Image 3": {
+      "main": [
+        [
+          {
+            "node": "Merge - Wait For All Images",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed"
+  },
+  "staticData": {
+    "node:Schedule Trigger": {
+      "recurrenceRules": []
+    }
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "8a8ccab3-ce7d-4932-b0e1-cab9d2b9f7af",
+  "activeVersionId": "8a8ccab3-ce7d-4932-b0e1-cab9d2b9f7af",
+  "versionCounter": 133,
+  "triggerCount": 1,
+  "shared": [
+    {
+      "updatedAt": "2026-04-26T09:22:25.020Z",
+      "createdAt": "2026-04-26T09:22:25.020Z",
+      "role": "workflow:owner",
+      "workflowId": "Vgh5aLPK5ds884gr",
+      "projectId": "Vm8BAiBW6Y1wT63k",
+      "project": {
+        "updatedAt": "2026-03-20T14:36:00.288Z",
+        "createdAt": "2026-03-20T14:32:44.072Z",
+        "id": "Vm8BAiBW6Y1wT63k",
+        "name": "Mohd Akeel <khanhostinger@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "creatorId": "7e61910d-4a54-4e86-87e2-33245d2d05d8"
+      }
+    }
+  ],
+  "tags": [],
+  "activeVersion": {
+    "updatedAt": "2026-04-26T15:42:38.981Z",
+    "createdAt": "2026-04-26T15:42:38.981Z",
+    "versionId": "8a8ccab3-ce7d-4932-b0e1-cab9d2b9f7af",
+    "workflowId": "Vgh5aLPK5ds884gr",
+    "nodes": [
+      {
+        "parameters": {
+          "jsCode": "const postData = $('WordPress - Publish Post').first().json;\nconst articleData = $('Code - Inject Images into Article').first().json;\n\nreturn [{\n  json: {\n    success: true,\n    message: '\u2705 Article published successfully!',\n    post_id: postData.id,\n    post_url: postData.link,\n    title: articleData.title,\n    keyword: articleData.keyword,\n    category_id: articleData.category_id,\n    published_at: new Date().toISOString()\n  }\n}];"
+        },
+        "id": "86a870e3-f1f3-4019-bd4e-2e7a84b75ca3",
+        "name": "Code - Success Log",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          4176,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "authentication": "serviceAccount",
+          "operation": "update",
+          "documentId": {
+            "__rl": true,
+            "value": "1GjEoLba-ggA3tV6BTM8hZwxuYhg_dyg9vtLgSSC3nbE",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Sheet1",
+            "mode": "name"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "status": "Published",
+              "row_number": 0,
+              "keyword": "={{ $('Code - Select Keyword').first().json.keyword }}"
+            },
+            "matchingColumns": [
+              "keyword"
+            ],
+            "schema": [
+              {
+                "id": "keyword",
+                "displayName": "keyword",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "location",
+                "displayName": "location",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "category",
+                "displayName": "category",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "article_instruction",
+                "displayName": "article_instruction",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true,
+                "removed": false
+              },
+              {
+                "id": "status",
+                "displayName": "status",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "row_number",
+                "displayName": "row_number",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "number",
+                "canBeUsedToMatch": true,
+                "readOnly": true,
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          },
+          "options": {}
+        },
+        "id": "eaf9e0ab-1209-471a-88ab-f6c919a0ad95",
+        "name": "Airtable - Mark Published",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.4,
+        "position": [
+          3952,
+          880
+        ],
+        "credentials": {
+          "googleApi": {
+            "id": "jIrCU3nJEa3N0ydL",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://bizbuysell.blog/wp-json/wp/v2/posts",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "Basic bWFjb252YWxsZXk6M2pjOSBRVkxYIE5aRDggT0pZOSBvNEM2IHJPbXk="
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ { title: $json.title || '', content: $json.final_html || $json.content || '', excerpt: $json.meta_description || '', slug: $json.slug || '', status: 'publish', categories: [$json.category_id || 1], featured_media: $json.featured_image_id || 0, meta: { _yoast_wpseo_metadesc: $json.meta_description || '', _yoast_wpseo_focuskw: $json.keyword || '' } } }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "json"
+              }
+            }
+          }
+        },
+        "id": "8bdc5011-acfb-4676-af9e-2cba181ddd8c",
+        "name": "WordPress - Publish Post",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          3728,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const wpMediaItems = $('WordPress - Upload Images').all();\nconst articleData = $('Code - Parse Article').first().json;\nconst preparedItems = $('Code - Prepare Images').all();\n\nlet finalHtml = articleData.content || \"\";\nlet featuredImageId = 0;\nconst inlineImages = [];\n\nfor (let i = 0; i < wpMediaItems.length; i++) {\n  const wpMedia = wpMediaItems[i].json;\n  const prepared = preparedItems[i] ? preparedItems[i].json : {};\n  const imgUrl = wpMedia.source_url || (wpMedia.guid && wpMedia.guid.rendered) || \"\";\n\n  if (prepared.position === 'featured') {\n    featuredImageId = wpMedia.id;\n  } else if (imgUrl) {\n    inlineImages.push({\n      url: imgUrl,\n      id: wpMedia.id,\n      altText: prepared.altText || prepared.headingText || ''\n    });\n  }\n}\n\n// 1. Find all H2 tags\nconst h2Regex = /<h2[^>]*>([\\s\\S]*?)<\\/h2>/gi;\nconst allMatches = [...finalHtml.matchAll(h2Regex)];\n\n// 2. Filter out FAQ and Conclusion headings\nconst safeHeadings = allMatches.filter((match, index) => {\n  const text = match[1].toLowerCase();\n  const isLast = index === allMatches.length - 1;\n  const isFAQ = text.includes('faq') || text.includes('frequently asked') || text.includes('common questions');\n  const isConclusion = text.includes('conclusion') || text.includes('summary') || text.includes('final thoughts');\n  \n  // Rule: No image in FAQ, no image in Conclusion, and never after the VERY last heading\n  return !isFAQ && !isConclusion && !isLast;\n});\n\n// 3. Smart Placement\nif (safeHeadings.length > 0 && inlineImages.length > 0) {\n  // Use at most 2 images if content is short (only 1 or 2 safe headings)\n  // Otherwise use up to 3\n  const maxImagesToUse = safeHeadings.length <= 2 ? 1 : (safeHeadings.length <= 4 ? 2 : 3);\n  const numToInject = Math.min(inlineImages.length, maxImagesToUse);\n  \n  // Decide which safe headings to use (e.g., if we have 4 safe ones and need 2 images, use 1st and 3rd)\n  const step = Math.max(1, Math.floor(safeHeadings.length / numToInject));\n  const usedIndices = [];\n  \n  for (let i = 0; i < numToInject; i++) {\n    const targetIdx = i * step;\n    if (targetIdx < safeHeadings.length) {\n       usedIndices.push(safeHeadings[targetIdx]);\n    }\n  }\n\n  // Insert images (reverse order to keep indices correct)\n  for (let i = usedIndices.length - 1; i >= 0; i--) {\n    const match = usedIndices[i];\n    const img = inlineImages[i];\n    if (!match || !img) continue;\n\n    const insertAt = match.index + match[0].length;\n    const cleanAlt = (img.altText || match[1].replace(/<[^>]*>/g, '').trim()).replace(/[\\\"]/g, '');\n\n    const imgBlock = `\n<div class=\"article-image-container\" style=\"margin: 40px auto; text-align: center; max-width: 900px;\">\n  <img src=\"${img.url}\" alt=\"${cleanAlt}\" style=\"width: 100%; height: auto; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: block;\">\n  <p style=\"font-size: 13px; color: #777; margin-top: 12px; font-style: italic;\">Visual Guide: ${cleanAlt} &mdash; BizBuySell.blog</p>\n</div>\n`;\n    finalHtml = finalHtml.slice(0, insertAt) + imgBlock + finalHtml.slice(insertAt);\n  }\n}\n\nreturn [{\n  json: {\n    ...articleData,\n    final_html: finalHtml,\n    featured_image_id: featuredImageId\n  }\n}];"
+        },
+        "id": "9b2320ea-4353-40b3-b702-2a69dc5133fd",
+        "name": "Code - Inject Images into Article",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          3504,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "https://bizbuysell.blog/wp-json/wp/v2/media",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "Basic bWFjb252YWxsZXk6M2pjOSBRVkxYIE5aRDggT0pZOSBvNEM2IHJPbXk="
+              },
+              {
+                "name": "Content-Disposition",
+                "value": "={{ 'attachment; filename=\"' + ($json.fileName || 'image.png').replace(/\\.[^.]*$/, '').replace(/\\s+/g, '_') + '.webp\"' }}"
+              },
+              {
+                "name": "Content-Type",
+                "value": "image/webp"
+              }
+            ]
+          },
+          "sendBody": true,
+          "contentType": "binaryData",
+          "inputDataFieldName": "data",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "json"
+              }
+            }
+          }
+        },
+        "id": "180e4120-a462-4343-b997-8156a5e2c91e",
+        "name": "WordPress - Upload Images",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          3280,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "// Pass through all merged items - Runware already returns clean URLs\nconst items = $input.all();\nreturn items.map((item, i) => ({\n  json: {\n    url: item.json.url,\n    position: item.json.position || 'inline',\n    imageIndex: item.json.imageIndex !== undefined ? item.json.imageIndex : i,\n    altText: item.json.altText || '',\n    headingText: item.json.headingText || '',\n    fileName: (item.json.position === 'featured' ? 'featured' : `inline-${i}`) + '-' + Date.now().toString(36) + '.webp'\n  }\n}));"
+        },
+        "id": "306383e1-a3ae-4b7e-a515-0961008e728d",
+        "name": "Code - Prepare Images",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2608,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "numberInputs": 4
+        },
+        "id": "c9ecee46-e86c-4a80-9699-5a8f8a35aa5a",
+        "name": "Merge - Wait For All Images",
+        "type": "n8n-nodes-base.merge",
+        "typeVersion": 3,
+        "position": [
+          2384,
+          848
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const inputJson = $input.first().json;\n\n// Check Mistral first, then Gemini, then fallback\nlet raw = '';\nif (inputJson.choices && inputJson.choices[0] && inputJson.choices[0].message) {\n    raw = inputJson.choices[0].message.content; // Mistral\n} else if (inputJson.candidates && inputJson.candidates[0] && inputJson.candidates[0].content) {\n    raw = inputJson.candidates[0].content.parts[0].text; // Gemini\n} else {\n    raw = inputJson.message?.content || JSON.stringify(inputJson);\n}\n\nlet clean = raw.replace(/```json/gi, '').replace(/```html/gi, '').replace(/```/g, '').trim();\n\nlet parsed;\ntry {\n  // Try finding the first { and matching its closing } by counting brackets\n  const firstBrace = clean.indexOf('{');\n  if (firstBrace === -1) throw new Error(\"No { found in AI response\");\n  \n  let braceCount = 0;\n  let lastBrace = -1;\n  let inString = false;\n  let escapeNext = false;\n  \n  for (let i = firstBrace; i < clean.length; i++) {\n    const char = clean[i];\n    if (escapeNext) {\n      escapeNext = false;\n      continue;\n    }\n    if (char === '\\\\') {\n      escapeNext = true;\n      continue;\n    }\n    if (char === '\"') {\n      inString = !inString;\n      continue;\n    }\n    if (!inString) {\n      if (char === '{') braceCount++;\n      else if (char === '}') {\n        braceCount--;\n        if (braceCount === 0) {\n          lastBrace = i;\n          break;\n        }\n      }\n    }\n  }\n  \n  if (lastBrace !== -1) {\n    let jsonStr = clean.substring(firstBrace, lastBrace + 1);\n    // Remove unescaped control characters (like raw newlines/tabs inside strings)\n    // that break JSON.parse. Note: actual escaped newlines (\\\\n) are 2 chars and safe.\n    jsonStr = jsonStr.replace(/[\\u0000-\\u001F]+/g, \" \");\n    \n    try {\n      parsed = JSON.parse(jsonStr);\n    } catch(err) {\n      // Fallback: If still fails, maybe there's a trailing comma\n      jsonStr = jsonStr.replace(/,\\s*([\\}\\]])/g, \"$1\");\n      parsed = JSON.parse(jsonStr);\n    }\n  } else {\n    throw new Error('Unbalanced braces. Could not find end of JSON object.');\n  }\n} catch(e) {\n  throw new Error('Failed to parse AI JSON: ' + e.message + '\\nRaw response preview: ' + clean.substring(0, 300));\n}\n\nconst keywordData = $(\"Code - Select Keyword\").first().json;\n\nconst title = parsed.title || 'Untitled Article';\nconst slug = parsed.slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');\n\nlet finalContent = parsed.content || '';\n\n// 1. Remove ANY <h1> tags from the content\nfinalContent = finalContent.replace(/<h1[^>]*>.*?<\\/h1>/gi, '');\n\n// 2. Remove the article title if it was output as plain text at the top\nconst escapedTitle = title.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst titleRegex = new RegExp(`^\\\\s*${escapedTitle}\\\\s*(?:<br\\\\s*\\\\/?>\\\\s*)*`, 'i');\nfinalContent = finalContent.replace(titleRegex, '');\n\n// 3. Remove [IMAGE_1] if it appears at the very beginning\nfinalContent = finalContent.replace(/^(\\s*<br\\s*\\/?>\\s*)*\\[IMAGE_1\\](\\s*<br\\s*\\/?>\\s*)*/i, '');\n\n// Clean up empty article tags\nfinalContent = finalContent.replace(/^\\s*<article[^>]*>\\s*/i, '');\nfinalContent = finalContent.replace(/\\s*<\\/article>\\s*$/i, '');\n\nreturn [{\n  json: {\n    title: title,\n    meta_description: parsed.meta_description || '',\n    slug: slug,\n    content: finalContent.trim(),\n    image_prompts: parsed.image_prompts || [],\n    category_id: parseInt(keywordData.category_id) || 1,\n    category_name: keywordData.category_name || '',\n    keyword: keywordData.keyword || '',\n    record_id: keywordData.record_id || ''\n  }\n}];"
+        },
+        "id": "061287da-3392-4ec5-a96e-64af505efb43",
+        "name": "Code - Parse Article",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1936,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const GEMINI_KEY = \"AIzaSyCLjOGHPkYXwQX1z7h-o4SWyQa-KSVTqto\";\n\nconst keywordData = $(\"Code - Select Keyword\").first().json;\nconst keyword = keywordData.keyword || \"Business Acquisition\";\nconst category = keywordData.category_name || \"General\";\n\nconst promptText = `TASK: Write the ULTIMATE, 100% ORIGINAL business authority article (1200-1500 words).\nFOCUS: Texas, Ohio, Kentucky, Pennsylvania.\n\nTOPIC: ${keyword}\nCATEGORY: ${category}\n\nREQUIRED SECTIONS (MUST BE PRESENT):\n1. HOOK INTRO: Engaging, unique, no plagiarism.\n2. CORE CONTENT: 5-6 H2 headings with deep analysis.\n3. BULLET POINTS: Use clearly formatted <ul>/<li> for actionable facts.\n4. QUOTES: Include 1-2 \"Industry Expert\" pull-quotes (e.g., <blockquote>).\n5. DATA/ANALYTICS: Mention realistic market trends, percentages, or financial benchmarks.\n6. COMPARISON TABLE: A complex <table> comparing 3-4 variables related to the topic.\n7. FAQ SECTION: 4-5 high-value questions using <details> and <summary>.\n8. CONCLUSION: Professional summary with a clear takeaway.\n\nSTRICT GUIDELINES:\n- ZERO PLAGIARISM: Craft every word fresh. No generic filler.\n- FORMAT: HTML output within a JSON object.\n- IMAGES: Provide 4 highly descriptive prompts for FLUX (1-Featured, 1-Infographic Style, 2-Professional Photos).\n\nJSON SCHEMA:\n{\n  \"title\": \"Unique SEO Title\",\n  \"meta_description\": \"Compelling description\",\n  \"slug\": \"unique-slug\",\n  \"content\": \"Full HTML including Table, Blockquotes, Bullets, and FAQ\",\n  \"image_prompts\": [\"Prompt1\", \"Prompt2\", \"Prompt3\", \"Prompt4\"]\n}`;\n\nconst callGemini = async (model) => {\n  return await this.helpers.httpRequest({\n    method: \"POST\",\n    url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,\n    headers: { \"Content-Type\": \"application/json\" },\n    body: {\n      contents: [{ parts: [{ text: promptText }] }],\n      generationConfig: { \n        maxOutputTokens: 8192, \n        temperature: 0.82,\n        responseMimeType: \"application/json\"\n      }\n    },\n    json: true\n  });\n};\n\nlet response;\ntry {\n  response = await callGemini(\"gemini-flash-latest\");\n} catch (err) {\n  const msg = String(err.message || \"\");\n  if (msg.includes(\"429\")) {\n    await new Promise(r => setTimeout(r, 20000));\n    response = await callGemini(\"gemini-flash-latest\");\n  } else {\n     response = await callGemini(\"gemini-1.5-flash\");\n  }\n}\n\nif (!response) throw new Error(\"No response from Gemini\");\nreturn [{ json: response }];"
+        },
+        "id": "551cd088-56fc-4487-8d35-3fd5af70ecae",
+        "name": "Gemini - Generate Article",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1712,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const items = $input.all();\nif (items.length === 0) return [];\n\n// YOUR WP CATEGORY MAPPING\nconst categoryMap = {\n  \"Buying A Business\": 40,\n  \"Entrepreneurship\": 1,\n  \"SBA\": 42,\n  \"Selling A Business\": 41\n};\n\n// If input is from Gemini (Topic Generator)\nif (items[0].json.candidates) {\n    const data = items[0].json;\n    const ai = data.candidates[0]?.content?.parts[0]?.text || \"{}\";\n    try {\n        const parsed = JSON.parse(ai.replace(/```json/g, \"\").replace(/```/g, \"\").trim());\n        const catName = parsed.category_name || \"Entrepreneurship\";\n        return [{ json: { \n            keyword: parsed.keyword, \n            category_name: catName,\n            category_id: categoryMap[catName] || 1,\n            record_id: \"\" \n        } }];\n    } catch(e) {\n        return [{ json: { keyword: ai, category_name: \"Entrepreneurship\", category_id: 1, record_id: \"\" } }];\n    }\n}\n\n// If input is from Google Sheets (Rows)\nfor (const item of items) {\n    const data = item.json;\n    const status = (data.Status || data.status || \"\").toString().toLowerCase().trim();\n    const keyword = data.Keyword || data.keyword || \"\";\n    const sheetCat = data.Category || data.category || \"Entrepreneurship\";\n    \n    if (keyword && status === \"pending\") {\n        // SMART MATCH: Find ID based on Category Name\n        let finalCatId = data.CategoryID || data.category_id || \"\";\n        \n        // If ID is missing, lookup name in map\n        if (!finalCatId) {\n            finalCatId = categoryMap[sheetCat] || 1; // Default to ID 1 (Entrepreneurship)\n        }\n\n        return [{ json: {\n            keyword: keyword,\n            category_name: sheetCat,\n            category_id: finalCatId,\n            record_id: data.row_number || data.id || \"\",\n            custom_prompt: data.Instructions || data.instructions || \"\"\n        } }];\n    }\n}\n\nreturn [];"
+        },
+        "id": "647696c9-9836-4880-9ee0-6e3a3eb31d61",
+        "name": "Code - Select Keyword",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1488,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const GEMINI_KEY = \"AIzaSyCLjOGHPkYXwQX1z7h-o4SWyQa-KSVTqto\";\nconst category_id = $(\"Code - Determine Rotation\").first().json.next_category_id;\n\nconst categoryMap = {\n  40: \"Buying a Business in the USA\",\n  1:  \"US Entrepreneurship\",\n  42: \"SBA Loans & US Small Business Financing\",\n  41: \"Selling a Business (US Market Focus)\"\n};\nconst category_name = categoryMap[category_id] || \"US Business\";\nconst randomSeed = Math.floor(Math.random() * 9999);\n\nconst promptText = `You are a US SEO keyword researcher. Return ONLY valid JSON (no markdown).\n\nGenerate 1 unique, highly specific, US-centric long-tail SEO keyword for this category:\nCategory: ${category_name} (ID: ${category_id})\nSeed for uniqueness: ${randomSeed}\n\nRules:\n- 5-10 word long-tail phrase with high US search intent\n- Focus on US states: Texas, Ohio, Kentucky, Pennsylvania\n- Include US-specific terms (SBA, LLC, EBITDA, IRS, 401k, etc.)\n- NO Australian or European references\n- Avoid repeating previously used keywords (use seed for variation)\n\nReturn ONLY:\n{\"keyword\":\"the specific long-tail phrase\",\"category_name\":\"${category_name}\",\"category_id\":\"${category_id}\"}`;\n\nconst callGemini = async (model) => {\n  return await this.helpers.httpRequest({\n    method: \"POST\",\n    url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,\n    headers: { \"Content-Type\": \"application/json\" },\n    body: {\n      contents: [{ parts: [{ text: promptText }] }],\n      generationConfig: { maxOutputTokens: 200, temperature: 1.0 }\n    },\n    json: true\n  });\n};\n\nlet response;\ntry {\n  response = await callGemini(\"gemini-flash-latest\");\n} catch (err) {\n  const msg = String(err.message || \"\");\n  if (msg.includes(\"429\")) {\n    await new Promise(r => setTimeout(r, 20000));\n    response = await callGemini(\"gemini-flash-latest\");\n  } else {\n    throw new Error(\"Gemini Topic Error: \" + msg);\n  }\n}\n\nif (!response) throw new Error(\"No response from Gemini\");\n\nlet raw = \"\";\nif (response.candidates && response.candidates[0]?.content?.parts[0]?.text) {\n  raw = response.candidates[0].content.parts[0].text;\n} else {\n  throw new Error(\"Unexpected Gemini response: \" + JSON.stringify(response).substring(0, 200));\n}\n\nlet parsed;\ntry {\n  const clean = raw.replace(/```json/gi, \"\").replace(/```/g, \"\").trim();\n  const firstBrace = clean.indexOf(\"{\");\n  const lastBrace = clean.lastIndexOf(\"}\");\n  if (firstBrace !== -1 && lastBrace !== -1) {\n    parsed = JSON.parse(clean.substring(firstBrace, lastBrace + 1));\n  } else {\n    throw new Error(\"No JSON found\");\n  }\n} catch (e) {\n  throw new Error(\"Failed to parse topic JSON: \" + raw.substring(0, 200));\n}\n\nreturn [{ json: {\n  keyword: parsed.keyword || raw,\n  category_name: parsed.category_name || category_name,\n  category_id: parsed.category_id || category_id\n} }];"
+        },
+        "id": "26e2a041-c818-477d-9ed6-31b67412051e",
+        "name": "Gemini - Generate Topic",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1264,
+          952
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 1
+            },
+            "conditions": [
+              {
+                "id": "check-keyword",
+                "leftValue": "={{ $json.fields?.keyword || $json.keyword || '' }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEmpty"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "id": "f5dbc546-93ca-4c08-a024-7a4196c4d889",
+        "name": "IF - Record Found?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2,
+        "position": [
+          1040,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "authentication": "serviceAccount",
+          "documentId": {
+            "__rl": true,
+            "value": "1GjEoLba-ggA3tV6BTM8hZwxuYhg_dyg9vtLgSSC3nbE",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Sheet1",
+            "mode": "name"
+          },
+          "options": {}
+        },
+        "id": "9b7c8706-42e8-408f-b4a1-0035641febe8",
+        "name": "Airtable - Get Pending Keyword",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.4,
+        "position": [
+          816,
+          880
+        ],
+        "credentials": {
+          "googleApi": {
+            "id": "jIrCU3nJEa3N0ydL",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "const lastEntry = $input.first()?.json?.fields || {};\nconst lastCat = parseInt(lastEntry.category_id);\n\n// Rotation: 40 (Buying) -> 1 (Entr) -> 42 (SBA) -> 41 (Selling)\nconst cycle = [40, 1, 42, 41];\nlet nextIndex = 0;\n\nif (lastCat && cycle.includes(lastCat)) {\n  nextIndex = (cycle.indexOf(lastCat) + 1) % cycle.length;\n}\n\nreturn [{\n  json: {\n    next_category_id: cycle[nextIndex]\n  }\n}];"
+        },
+        "id": "f1fdb588-9984-45da-8837-117f25a0fa10",
+        "name": "Code - Determine Rotation",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          592,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "authentication": "serviceAccount",
+          "documentId": {
+            "__rl": true,
+            "value": "1GjEoLba-ggA3tV6BTM8hZwxuYhg_dyg9vtLgSSC3nbE",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Sheet1",
+            "mode": "name"
+          },
+          "options": {}
+        },
+        "id": "49c9c910-61b4-4af2-b588-c72bfb5415f8",
+        "name": "Airtable - Get Last Published",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4.4,
+        "position": [
+          368,
+          880
+        ],
+        "credentials": {
+          "googleApi": {
+            "id": "jIrCU3nJEa3N0ydL",
+            "name": "Google Sheets account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "cronExpression",
+                "expression": "0 14 * * 1"
+              }
+            ]
+          }
+        },
+        "id": "5b298741-e3e9-4a4e-930b-c4b8a061c8b3",
+        "name": "Schedule Trigger",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2,
+        "position": [
+          144,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "resize",
+          "width": 1200,
+          "height": 630,
+          "resizeOption": "fill",
+          "options": {
+            "format": "webp"
+          }
+        },
+        "id": "84b99c8d-72df-405b-af05-71d418f6b2d1",
+        "name": "Edit Image - Resize & WebP",
+        "type": "n8n-nodes-base.editImage",
+        "typeVersion": 1,
+        "position": [
+          3056,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "url": "={{ $json.url }}",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "User-Agent",
+                "value": "Mozilla/5.0 (compatible; n8n-bot/1.0)"
+              },
+              {
+                "name": "Accept",
+                "value": "image/*,*/*"
+              }
+            ]
+          },
+          "options": {
+            "redirect": {
+              "redirect": {
+                "maxRedirects": 5
+              }
+            },
+            "response": {
+              "response": {
+                "responseFormat": "file"
+              }
+            }
+          }
+        },
+        "id": "c0491c77-cc76-4e82-b146-6d0249a76203",
+        "name": "HTTP Request - Download Images",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          2832,
+          880
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const articleData = $(\"Code - Parse Article\").first().json;\nconst keyword = articleData.keyword || 'business acquisition';\nconst title = articleData.title || keyword;\nconst prompts = articleData.image_prompts || [];\n\nlet rawPrompt = '';\nconst idx = 0;\nif (Array.isArray(prompts) && prompts[idx]) {\n  rawPrompt = prompts[idx];\n} else if (typeof prompts === 'string') {\n  rawPrompt = prompts.split(',')[idx] || prompts;\n} else {\n  rawPrompt = title;\n}\n\nif (!rawPrompt || rawPrompt.length < 3) rawPrompt = title;\n\nconst cleanPrompt = String(rawPrompt)\n  .replace(/[\\r\\n]/g, ' ')\n  .replace(/[\\\\\"]/g, '') \n  .replace(/[^\\x20-\\x7E]/g, '')\n  .trim();\n\nconst isFeatured = idx === 0;\nlet finalPrompt;\nif (isFeatured) {\n  finalPrompt = `Professional business photograph: ${cleanPrompt}. High resolution, 8k.`;\n} else {\n  const isEven = idx % 2 === 0;\n  finalPrompt = isEven \n    ? `Business infographic illustration: ${cleanPrompt}. Minimalist vector style.`\n    : `Professional office photograph: ${cleanPrompt}. High quality stock photo.`;\n}\n\n// Generate valid UUIDv4 for Runware\nconst uuidv4 = () => {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n};\n\nconst apiKey = 'v8GtjoRN5dWaysS5hmPF08QuasKmIX8A';\nconst taskUUID = uuidv4();\n\nconst requestBody = [{\n  taskType: 'imageInference',\n  taskUUID: taskUUID,\n  positivePrompt: finalPrompt.substring(0, 450),\n  width: isFeatured ? 1216 : 1024,\n  height: isFeatured ? 832 : 576,\n  model: 'runware:100@1',\n  numberResults: 1,\n  outputFormat: 'WEBP'\n}];\n\ntry {\n  const response = await this.helpers.httpRequest({\n    method: 'POST',\n    url: 'https://api.runware.ai/v1',\n    headers: {\n      'Authorization': `Bearer ${apiKey}`,\n      'Content-Type': 'application/json'\n    },\n    body: requestBody,\n    json: true\n  });\n\n  if (response.error || (response.errors && response.errors.length > 0)) {\n     const errObj = response.error || response.errors[0];\n     throw new Error(`Runware API Error: ${errObj.message || JSON.stringify(errObj)}`);\n  }\n\n  const imageData = response.data && response.data[0];\n  if (!imageData || !imageData.imageURL) {\n     throw new Error(`Runware No Image: ${JSON.stringify(response).substring(0, 200)}`);\n  }\n\n  return [{ json: {\n    url: imageData.imageURL,\n    position: isFeatured ? 'featured' : 'inline',\n    imageIndex: idx,\n    altText: title.replace(/[\\\\\"]/g, ''),\n    source: 'Runware-FLUX'\n  } }];\n} catch (err) {\n  throw new Error(`Runware Node Failed [${idx}]: ${err.message}`);\n}"
+        },
+        "id": "883b0872-4966-4d54-864a-44f914a8497e",
+        "name": "Runware - Featured Image",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2160,
+          592
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const articleData = $(\"Code - Parse Article\").first().json;\nconst keyword = articleData.keyword || 'business acquisition';\nconst title = articleData.title || keyword;\nconst prompts = articleData.image_prompts || [];\n\nlet rawPrompt = '';\nconst idx = 1;\nif (Array.isArray(prompts) && prompts[idx]) {\n  rawPrompt = prompts[idx];\n} else if (typeof prompts === 'string') {\n  rawPrompt = prompts.split(',')[idx] || prompts;\n} else {\n  rawPrompt = title;\n}\n\nif (!rawPrompt || rawPrompt.length < 3) rawPrompt = title;\n\nconst cleanPrompt = String(rawPrompt)\n  .replace(/[\\r\\n]/g, ' ')\n  .replace(/[\\\\\"]/g, '') \n  .replace(/[^\\x20-\\x7E]/g, '')\n  .trim();\n\nconst isFeatured = idx === 0;\nlet finalPrompt;\nif (isFeatured) {\n  finalPrompt = `Professional business photograph: ${cleanPrompt}. High resolution, 8k.`;\n} else {\n  const isEven = idx % 2 === 0;\n  finalPrompt = isEven \n    ? `Business infographic illustration: ${cleanPrompt}. Minimalist vector style.`\n    : `Professional office photograph: ${cleanPrompt}. High quality stock photo.`;\n}\n\n// Generate valid UUIDv4 for Runware\nconst uuidv4 = () => {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n};\n\nconst apiKey = 'v8GtjoRN5dWaysS5hmPF08QuasKmIX8A';\nconst taskUUID = uuidv4();\n\nconst requestBody = [{\n  taskType: 'imageInference',\n  taskUUID: taskUUID,\n  positivePrompt: finalPrompt.substring(0, 450),\n  width: isFeatured ? 1216 : 1024,\n  height: isFeatured ? 832 : 576,\n  model: 'runware:100@1',\n  numberResults: 1,\n  outputFormat: 'WEBP'\n}];\n\ntry {\n  const response = await this.helpers.httpRequest({\n    method: 'POST',\n    url: 'https://api.runware.ai/v1',\n    headers: {\n      'Authorization': `Bearer ${apiKey}`,\n      'Content-Type': 'application/json'\n    },\n    body: requestBody,\n    json: true\n  });\n\n  if (response.error || (response.errors && response.errors.length > 0)) {\n     const errObj = response.error || response.errors[0];\n     throw new Error(`Runware API Error: ${errObj.message || JSON.stringify(errObj)}`);\n  }\n\n  const imageData = response.data && response.data[0];\n  if (!imageData || !imageData.imageURL) {\n     throw new Error(`Runware No Image: ${JSON.stringify(response).substring(0, 200)}`);\n  }\n\n  return [{ json: {\n    url: imageData.imageURL,\n    position: isFeatured ? 'featured' : 'inline',\n    imageIndex: idx,\n    altText: title.replace(/[\\\\\"]/g, ''),\n    source: 'Runware-FLUX'\n  } }];\n} catch (err) {\n  throw new Error(`Runware Node Failed [${idx}]: ${err.message}`);\n}"
+        },
+        "id": "482562b1-1f96-43c2-b57b-68d995efe67b",
+        "name": "Runware - Inline Image 1",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2160,
+          784
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const articleData = $(\"Code - Parse Article\").first().json;\nconst keyword = articleData.keyword || 'business acquisition';\nconst title = articleData.title || keyword;\nconst prompts = articleData.image_prompts || [];\n\nlet rawPrompt = '';\nconst idx = 2;\nif (Array.isArray(prompts) && prompts[idx]) {\n  rawPrompt = prompts[idx];\n} else if (typeof prompts === 'string') {\n  rawPrompt = prompts.split(',')[idx] || prompts;\n} else {\n  rawPrompt = title;\n}\n\nif (!rawPrompt || rawPrompt.length < 3) rawPrompt = title;\n\nconst cleanPrompt = String(rawPrompt)\n  .replace(/[\\r\\n]/g, ' ')\n  .replace(/[\\\\\"]/g, '') \n  .replace(/[^\\x20-\\x7E]/g, '')\n  .trim();\n\nconst isFeatured = idx === 0;\nlet finalPrompt;\nif (isFeatured) {\n  finalPrompt = `Professional business photograph: ${cleanPrompt}. High resolution, 8k.`;\n} else {\n  const isEven = idx % 2 === 0;\n  finalPrompt = isEven \n    ? `Business infographic illustration: ${cleanPrompt}. Minimalist vector style.`\n    : `Professional office photograph: ${cleanPrompt}. High quality stock photo.`;\n}\n\n// Generate valid UUIDv4 for Runware\nconst uuidv4 = () => {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n};\n\nconst apiKey = 'v8GtjoRN5dWaysS5hmPF08QuasKmIX8A';\nconst taskUUID = uuidv4();\n\nconst requestBody = [{\n  taskType: 'imageInference',\n  taskUUID: taskUUID,\n  positivePrompt: finalPrompt.substring(0, 450),\n  width: isFeatured ? 1216 : 1024,\n  height: isFeatured ? 832 : 576,\n  model: 'runware:100@1',\n  numberResults: 1,\n  outputFormat: 'WEBP'\n}];\n\ntry {\n  const response = await this.helpers.httpRequest({\n    method: 'POST',\n    url: 'https://api.runware.ai/v1',\n    headers: {\n      'Authorization': `Bearer ${apiKey}`,\n      'Content-Type': 'application/json'\n    },\n    body: requestBody,\n    json: true\n  });\n\n  if (response.error || (response.errors && response.errors.length > 0)) {\n     const errObj = response.error || response.errors[0];\n     throw new Error(`Runware API Error: ${errObj.message || JSON.stringify(errObj)}`);\n  }\n\n  const imageData = response.data && response.data[0];\n  if (!imageData || !imageData.imageURL) {\n     throw new Error(`Runware No Image: ${JSON.stringify(response).substring(0, 200)}`);\n  }\n\n  return [{ json: {\n    url: imageData.imageURL,\n    position: isFeatured ? 'featured' : 'inline',\n    imageIndex: idx,\n    altText: title.replace(/[\\\\\"]/g, ''),\n    source: 'Runware-FLUX'\n  } }];\n} catch (err) {\n  throw new Error(`Runware Node Failed [${idx}]: ${err.message}`);\n}"
+        },
+        "id": "ecbce531-1ab2-4dce-bec0-f9b389e29d6a",
+        "name": "Runware - Inline Image 2",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2160,
+          976
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const articleData = $(\"Code - Parse Article\").first().json;\nconst keyword = articleData.keyword || 'business acquisition';\nconst title = articleData.title || keyword;\nconst prompts = articleData.image_prompts || [];\n\nlet rawPrompt = '';\nconst idx = 3;\nif (Array.isArray(prompts) && prompts[idx]) {\n  rawPrompt = prompts[idx];\n} else if (typeof prompts === 'string') {\n  rawPrompt = prompts.split(',')[idx] || prompts;\n} else {\n  rawPrompt = title;\n}\n\nif (!rawPrompt || rawPrompt.length < 3) rawPrompt = title;\n\nconst cleanPrompt = String(rawPrompt)\n  .replace(/[\\r\\n]/g, ' ')\n  .replace(/[\\\\\"]/g, '') \n  .replace(/[^\\x20-\\x7E]/g, '')\n  .trim();\n\nconst isFeatured = idx === 0;\nlet finalPrompt;\nif (isFeatured) {\n  finalPrompt = `Professional business photograph: ${cleanPrompt}. High resolution, 8k.`;\n} else {\n  const isEven = idx % 2 === 0;\n  finalPrompt = isEven \n    ? `Business infographic illustration: ${cleanPrompt}. Minimalist vector style.`\n    : `Professional office photograph: ${cleanPrompt}. High quality stock photo.`;\n}\n\n// Generate valid UUIDv4 for Runware\nconst uuidv4 = () => {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n};\n\nconst apiKey = 'v8GtjoRN5dWaysS5hmPF08QuasKmIX8A';\nconst taskUUID = uuidv4();\n\nconst requestBody = [{\n  taskType: 'imageInference',\n  taskUUID: taskUUID,\n  positivePrompt: finalPrompt.substring(0, 450),\n  width: isFeatured ? 1216 : 1024,\n  height: isFeatured ? 832 : 576,\n  model: 'runware:100@1',\n  numberResults: 1,\n  outputFormat: 'WEBP'\n}];\n\ntry {\n  const response = await this.helpers.httpRequest({\n    method: 'POST',\n    url: 'https://api.runware.ai/v1',\n    headers: {\n      'Authorization': `Bearer ${apiKey}`,\n      'Content-Type': 'application/json'\n    },\n    body: requestBody,\n    json: true\n  });\n\n  if (response.error || (response.errors && response.errors.length > 0)) {\n     const errObj = response.error || response.errors[0];\n     throw new Error(`Runware API Error: ${errObj.message || JSON.stringify(errObj)}`);\n  }\n\n  const imageData = response.data && response.data[0];\n  if (!imageData || !imageData.imageURL) {\n     throw new Error(`Runware No Image: ${JSON.stringify(response).substring(0, 200)}`);\n  }\n\n  return [{ json: {\n    url: imageData.imageURL,\n    position: isFeatured ? 'featured' : 'inline',\n    imageIndex: idx,\n    altText: title.replace(/[\\\\\"]/g, ''),\n    source: 'Runware-FLUX'\n  } }];\n} catch (err) {\n  throw new Error(`Runware Node Failed [${idx}]: ${err.message}`);\n}"
+        },
+        "id": "fc80d49f-4ea4-485e-8c18-60378c4d1771",
+        "name": "Runware - Inline Image 3",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2160,
+          1168
+        ]
+      }
+    ],
+    "connections": {
+      "Airtable - Mark Published": {
+        "main": [
+          [
+            {
+              "node": "Code - Success Log",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "WordPress - Publish Post": {
+        "main": [
+          [
+            {
+              "node": "Airtable - Mark Published",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Code - Inject Images into Article": {
+        "main": [
+          [
+            {
+              "node": "WordPress - Publish Post",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "WordPress - Upload Images": {
+        "main": [
+          [
+            {
+              "node": "Code - Inject Images into Article",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Code - Prepare Images": {
+        "main": [
+          [
+            {
+              "node": "HTTP Request - Download Images",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Merge - Wait For All Images": {
+        "main": [
+          [
+            {
+              "node": "Code - Prepare Images",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Gemini - Generate Article": {
+        "main": [
+          [
+            {
+              "node": "Code - Parse Article",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Code - Select Keyword": {
+        "main": [
+          [
+            {
+              "node": "Gemini - Generate Article",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Gemini - Generate Topic": {
+        "main": [
+          [
+            {
+              "node": "Code - Select Keyword",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "IF - Record Found?": {
+        "main": [
+          [
+            {
+              "node": "Code - Select Keyword",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Gemini - Generate Topic",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Airtable - Get Pending Keyword": {
+        "main": [
+          [
+            {
+              "node": "IF - Record Found?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Code - Determine Rotation": {
+        "main": [
+          [
+            {
+              "node": "Airtable - Get Pending Keyword",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Airtable - Get Last Published": {
+        "main": [
+          [
+            {
+              "node": "Code - Determine Rotation",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Schedule Trigger": {
+        "main": [
+          [
+            {
+              "node": "Airtable - Get Last Published",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Edit Image - Resize & WebP": {
+        "main": [
+          [
+            {
+              "node": "WordPress - Upload Images",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "HTTP Request - Download Images": {
+        "main": [
+          [
+            {
+              "node": "Edit Image - Resize & WebP",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Code - Parse Article": {
+        "main": [
+          [
+            {
+              "node": "Runware - Featured Image",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Runware - Inline Image 1",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Runware - Inline Image 2",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Runware - Inline Image 3",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Runware - Featured Image": {
+        "main": [
+          [
+            {
+              "node": "Merge - Wait For All Images",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Runware - Inline Image 1": {
+        "main": [
+          [
+            {
+              "node": "Merge - Wait For All Images",
+              "type": "main",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "Runware - Inline Image 2": {
+        "main": [
+          [
+            {
+              "node": "Merge - Wait For All Images",
+              "type": "main",
+              "index": 2
+            }
+          ]
+        ]
+      },
+      "Runware - Inline Image 3": {
+        "main": [
+          [
+            {
+              "node": "Merge - Wait For All Images",
+              "type": "main",
+              "index": 3
+            }
+          ]
+        ]
+      }
+    },
+    "authors": "Mohd Akeel",
+    "name": null,
+    "description": null,
+    "autosaved": false,
+    "workflowPublishHistory": [
+      {
+        "createdAt": "2026-04-26T15:42:39.068Z",
+        "id": 272,
+        "workflowId": "Vgh5aLPK5ds884gr",
+        "versionId": "8a8ccab3-ce7d-4932-b0e1-cab9d2b9f7af",
+        "event": "activated",
+        "userId": "7e61910d-4a54-4e86-87e2-33245d2d05d8"
+      },
+      {
+        "createdAt": "2026-04-26T15:42:39.045Z",
+        "id": 271,
+        "workflowId": "Vgh5aLPK5ds884gr",
+        "versionId": "8a8ccab3-ce7d-4932-b0e1-cab9d2b9f7af",
+        "event": "deactivated",
+        "userId": "7e61910d-4a54-4e86-87e2-33245d2d05d8"
+      }
+    ]
+  }
+}

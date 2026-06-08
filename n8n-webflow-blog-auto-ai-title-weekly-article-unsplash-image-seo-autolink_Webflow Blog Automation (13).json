@@ -1,0 +1,967 @@
+{
+  "name": "Webflow Blog Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/2 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "6ae6ebc2-fbea-4e03-af77-fb988bfb930f",
+      "name": "Flow 1 Daily Title Generator",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2992,
+        1232
+      ],
+      "notes": "Fires every 2 minutes. Checks for new/empty keywords and generates title suggestions."
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "12o5bfBfFz_DaCFvmIo5kKkvL_nZqJhi4AteCD1QHiCM",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Webflow Blog Pipeline",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "11e613ee-953c-4843-9f47-e7dac04643bc",
+      "name": "Get All Rows Keywords",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -2752,
+        1232
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "plUzKc6s3wUxbrNa",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Return ALL rows where Keyword exists but Title Suggestions is EMPTY\nconst KEYWORD_COL = 'Keyword';\nconst SUGGESTION_COL = 'Title Suggestions';\n\nconst items = $input.all();\nconst pending = [];\n\nfor (let i = 0; i < items.length; i++) {\n  const row = items[i].json;\n  const keyword = (row[KEYWORD_COL] || '').toString().trim();\n  const existing = (row[SUGGESTION_COL] || '').toString().trim();\n  \n  // Only include rows where keyword exists but suggestion is EMPTY\n  if (keyword !== '' && existing === '') {\n    pending.push({\n      json: {\n        ...row,\n        _rowNumber: i + 2,\n        _keyword: keyword,\n        _found: true\n      }\n    });\n  }\n}\n\nif (pending.length === 0) {\n  return [{ json: { _found: false, _message: 'All keyword rows already have title suggestions!' } }];\n}\n\nconsole.log('Found ' + pending.length + ' keywords needing title suggestions');\nreturn pending;"
+      },
+      "id": "2b2c14ab-0614-4a59-aead-e87129caa09c",
+      "name": "Filter Empty Keyword Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2512,
+        1232
+      ],
+      "notes": "Returns ALL rows with Keyword but empty Title Suggestions. Skips already-filled rows."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-keyword-found",
+              "leftValue": "={{ $json._found }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "98e05eab-2e81-4294-9fbd-35b9c2e2e2f7",
+      "name": "Keyword Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -2272,
+        1232
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-4o",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are an expert German SEO blog strategist..."
+            },
+            {
+              "content": "=Generieren Sie genau 10 einzigartige, fesselnde Blog-Titel-Vorschläge auf Deutsch für das Keyword: {{ $json._keyword }}. Die Titel sollten SEO-optimiert sein und die Neugier der Leser wecken. Geben Sie nur die Titel zurück, einen pro Zeile, ohne Nummerierung."
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 1000,
+          "temperature": 0.8
+        },
+        "requestOptions": {}
+      },
+      "id": "b46ab6f2-818a-469b-ac9a-f40e2ccf1ece",
+      "name": "Generate Title Suggestions",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        -2032,
+        1152
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "GrXSE5lKB3rsTBWP",
+          "name": "OpenAi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Get the AI response for THIS specific item\nconst aiResponse = $json.message?.content || $json.content || $json.text || '';\n\n// Clean titles: remove numbering, trim, filter short lines, join with commas\nconst cleanedTitles = aiResponse\n  .split('\\n')\n  .map(line => line.replace(/^\\d+[\\.\\)\\-]\\s*/, '').trim())\n  .filter(line => line.length > 10)\n  .join(', ');\n\n// Get the PAIRED row data from Keyword Found (direct upstream with original fields)\nconst rowData = $('Keyword Found').item.json;\n\nreturn {\n  json: {\n    _keyword: rowData._keyword || '',\n    _rowNumber: rowData._rowNumber || 0,\n    _generatedTitles: cleanedTitles,\n    _rawAiResponse: aiResponse,\n    _found: true\n  }\n};"
+      },
+      "id": "8e30eaad-ca85-44fd-aafb-a77181079985",
+      "name": "Format Titles Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1792,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "12o5bfBfFz_DaCFvmIo5kKkvL_nZqJhi4AteCD1QHiCM",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Webflow Blog Pipeline",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Keyword": "={{ $json._keyword }}",
+            "Title Suggestions": "={{ $json._generatedTitles }}"
+          },
+          "matchingColumns": [
+            "Keyword"
+          ],
+          "schema": [
+            {
+              "id": "Keyword",
+              "displayName": "Keyword",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Title Suggestions",
+              "displayName": "Title Suggestions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "58246a13-a0c7-43e3-9ef9-5ccca2525ec9",
+      "name": "Save Titles to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -1552,
+        1152
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "plUzKc6s3wUxbrNa",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "4d2ea1b9-5857-471a-bc88-9ab7ce016087",
+      "name": "No Keyword Stop",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -2032,
+        1376
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "a75dd48c-424c-4a6e-acaf-5cc464639993",
+      "name": "Flow 2 Weekly One Article Generator",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2976,
+        2144
+      ],
+      "notes": "Fires every Monday at 9:00 AM."
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "12o5bfBfFz_DaCFvmIo5kKkvL_nZqJhi4AteCD1QHiCM",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Webflow Blog Pipeline",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "f24f84ca-f5e0-4750-88bd-b0dd2f8d042b",
+      "name": "Get All Rows Approval Check",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -2736,
+        2144
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "plUzKc6s3wUxbrNa",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const TITLE_APPROVED_COL='Title Approved',ARTICLE_STATUS_COL='Article Status',FINAL_TITLE_COL='Final Title',KEYWORD_COL='Keyword';const items=$input.all();let targetItem=null,rowIndex=2;for(const item of items){const row=item.json,approved=(row[TITLE_APPROVED_COL]||'').toString().trim().toUpperCase(),status=(row[ARTICLE_STATUS_COL]||'').toString().trim().toUpperCase(),title=(row[FINAL_TITLE_COL]||'').toString().trim(),keyword=(row[KEYWORD_COL]||'').toString().trim();if(approved==='YES'&&(status===''||status==='PENDING')&&title!==''){targetItem={json:{...row,_rowNumber:rowIndex,_finalTitle:title,_keyword:keyword,_found:true}};break;}rowIndex++;}if(!targetItem){return[{json:{_found:false,_message:'No approved + pending articles found today.'}}];}return[targetItem];"
+      },
+      "id": "cf4145c6-0704-4986-b895-4bc19c32334f",
+      "name": "Find Approved and Pending Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2496,
+        2144
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-approved-found",
+              "leftValue": "={{ $json._found }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "62514cd7-ca89-43ab-a79e-1fd4f0dbd6ea",
+      "name": "Approved Row Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -2256,
+        2144
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-4o",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "Translate the following German blog title into a short English search query (2-4 words) suitable for finding a relevant photo on Unsplash. Return ONLY the English search query, nothing else."
+            },
+            {
+              "content": "={{ $json._finalTitle }}"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 50,
+          "temperature": 0.3
+        },
+        "requestOptions": {}
+      },
+      "id": "1ccc6b5c-043c-48f1-ba80-5c5205097023",
+      "name": "Translate Title for Image Search",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        -1056,
+        2032
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "GrXSE5lKB3rsTBWP",
+          "name": "OpenAi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const query = ($json.message?.content || $json.content || $json.text || '').trim();\nconst mergedData = $('Merge Article and SEO').item.json;\nreturn {\n  json: {\n    ...mergedData,\n    _imageSearchQuery: query || mergedData._keyword || 'real estate'\n  }\n};"
+      },
+      "id": "4bced579-f68e-44d1-8a9f-8c6d796fe38c",
+      "name": "Extract Translated Query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -816,
+        2032
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.webflow.com/v2/collections/68c6826a021d47e15c65a4d4/items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 860689508b3838c0e71fa73a1005908169ef84c090aed192fef8fba91e0150db"
+            },
+            {
+              "name": "accept-version",
+              "value": "1.0.0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c6160aa9-d28f-4bfd-b830-191dc00a9b21",
+      "name": "Fetch Recent Posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -1776,
+        2032
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const postsRaw = $('Fetch Recent Posts').first().json.items || [];\n\nconst existingPosts = postsRaw.map(p => {\n    const title = p.fieldData?.name || 'No Title';\n    const slug = p.fieldData?.slug || '';\n    const url = `https://gotzky-immobilien.webflow.io/blog-page/${slug}`;\n    return `- Title: \"${title}\" | URL: ${url}`;\n}).slice(0, 40).join('\\n');\n\nreturn [{\n    json: {\n        _internalLinksContext: existingPosts,\n        _approvedRow: $('Approved Row Found').item.json\n    }\n}];"
+      },
+      "id": "7443bb18-44ae-4169-a497-ceb26ae7276e",
+      "name": "Prepare Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1536,
+        2032
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-4o",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "Du bist ein erfahrener deutscher Immobilien- und Finanz-Journalist mit 20+ Jahren Erfahrung. Du schreibst professionelle, SEO-optimierte Ratgeberartikel auf Deutsch für ein Fachportal.\n\nWICHTIGE REGELN:\n1. Schreibe mindestens 5000 Wörter — höre NICHT auf, bevor du 5000 Wörter erreicht hast.\n2. Beginne den Artikel DIREKT mit dem Inhalt — KEIN <h1> Tag, KEIN Titel am Anfang. Der Titel wird separat gesetzt.\n3. Jeder Absatz muss 8-10 Sätze lang sein mit konkreten Details, Zahlen, Beispielen und Erklärungen.\n4. Jeder <h2> Abschnitt muss mindestens 500-600 Wörter enthalten mit 3-4 <h3> Unterabschnitten.\n5. Verwende natürliches, fließendes Deutsch ohne unnötigen Fachjargon.\n\nGib deine Antwort als EINZIGES rohes JSON-Objekt zurück:\n{\"articleHTML\": \"<vollständiger HTML-Artikel ohne h1, mindestens 5000 Wörter>\"}\n\nKeine Markdown-Backticks, kein zusätzlicher Text — nur das JSON-Objekt."
+            },
+            {
+              "content": "Schreibe einen umfassenden, professionellen Ratgeberartikel auf Deutsch. HÖRE NICHT AUF bis mindestens 5000 Wörter erreicht sind.\n\nExakter Titel (NUR als Referenz — NICHT im HTML verwenden): {{ $('Prepare Context').item.json._approvedRow._finalTitle }}\nHauptkeyword: {{ $('Prepare Context').item.json._approvedRow._keyword }}\n\nVerwandte Artikel für INTERNE Verlinkungen (verwende 6-8 davon natürlich im Fließtext):\n{{ $('Prepare Context').item.json._internalLinksContext }}\n\nSTRENGE ANFORDERUNGEN:\n\n1. KEIN <h1> TAG — Beginne direkt mit einer Einleitung (3-4 Absätze, je 8-10 Sätze), die das Thema umfassend einführt.\n\n2. STRUKTUR (8-10 <h2> Hauptabschnitte):\n   - Jeder <h2> muss 500-600 Wörter enthalten\n   - Jeder <h2> hat 3-4 <h3> Unterabschnitte\n   - Jeder Absatz: 8-10 Sätze mit konkreten Zahlen, Fakten und Praxisbeispielen\n   - Verwende <p> Tags für alle Absätze\n\n3. PFLICHTINHALTE:\n   - 2-3 <table> Vergleichstabellen (Kosten, Konditionen, Vor-/Nachteile) mit <thead> und <tbody>\n   - 4-5 <blockquote class=\"expert-tip\"> Expertentipps mit konkreten Handlungsempfehlungen\n   - 3-4 ausführliche Fallstudien/Praxisbeispiele mit realistischen Zahlen (Kaufpreis, Zinssatz, Tilgung, Nebenkosten)\n   - Schritt-für-Schritt Anleitungen in <ol> mit detaillierten Erklärungen pro Schritt\n   - FAQ-Abschnitt: 8-10 Fragen in <details><summary>Frage?</summary><p>Detaillierte Antwort (6-8 Sätze)</p></details>\n\n4. LINKS (8-12 insgesamt, NATÜRLICH im Fließtext platziert):\n   - 6-8 INTERNE Links: Verwende die oben gelisteten verwandten Artikel. Setze sie als <a href=\"URL\">passender Ankertext</a> natürlich im Fließtext ein.\n   - 4-5 OUTBOUND Links zu autoritativen deutschen Quellen:\n     * bundesbank.de (Zinsentwicklung, Geldpolitik)\n     * destatis.de (Statistiken, Immobilienpreisindex)\n     * immobilienscout24.de (Marktdaten, Preisvergleiche)\n     * haufe.de (Rechtsinfos, Mietrecht)\n     * bmwk.de oder bmwsb.de (Förderprogramme, Wohnungspolitik)\n   - Links als <a href=\"https://...\"> mit beschreibendem Ankertext natürlich im Satz eingebettet\n   - KEIN separater Linkbereich am Ende — alle Links NUR natürlich im Fließtext\n\n5. FORMATIERUNG — KEIN extra Whitespace:\n   - KEINE leeren Zeilen zwischen HTML-Tags\n   - KEINE doppelten Leerzeichen\n   - KEIN Leerraum zwischen </p> und <p> oder zwischen </h2> und <p>\n   - Kompaktes, sauberes HTML ohne überflüssige Abstände\n\n6. QUALITÄT:\n   - Schreibe wie ein Experte, der dem Leser wirklich helfen will\n   - Verwende aktuelle Zahlen und Statistiken (2024/2025)\n   - Erkläre Fachbegriffe wenn nötig\n   - Jeder Absatz muss substanziell und informativ sein — keine Füllsätze\n   - Natürlicher, professioneller Schreibstil\n\nWICHTIG: Gib NUR JSON zurück: {\"articleHTML\": \"...\"}"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 16000,
+          "temperature": 0.7
+        },
+        "requestOptions": {}
+      },
+      "id": "530fec5c-3a4e-43ae-a1af-5fe2cf7e12e5",
+      "name": "Generate Article",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        -2016,
+        2032
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "GrXSE5lKB3rsTBWP",
+          "name": "OpenAi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-4o",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a German SEO metadata specialist. Always respond in valid JSON format only — no markdown, no code fences, no extra text."
+            },
+            {
+              "content": "=Generate SEO metadata for a German Real Estate Article:\n\n**Title:** {{ $('Prepare Context').item.json._approvedRow._finalTitle }}\n**Keyword:** {{ $('Prepare Context').item.json._approvedRow._keyword }}\n\nReturn JSON with: \n\"metaTitle\" (German, under 60 chars), \n\"metaDescription\" (German, 150-160 chars), \n\"slug\" (German, lowercase, hyphenated, max 6 words), \n\"excerpt\" (German, 2-3 sentences).\n\nReturn ONLY the JSON object, nothing else"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 400,
+          "temperature": 0.4
+        },
+        "requestOptions": {}
+      },
+      "id": "7af7e923-6e0a-4b65-b5f0-3c1c5cc7078d",
+      "name": "Generate SEO Meta",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        -1776,
+        1840
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "GrXSE5lKB3rsTBWP",
+          "name": "OpenAi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const approvedRow=$('Prepare Context').item.json._approvedRow;const articleNode=$('Generate Article').item.json;const seoNode=$json;const articleRaw=articleNode.message?.content||articleNode.content||articleNode.text||'{}';const seoRaw=(seoNode.message?.content||seoNode.content||seoNode.text||'{}');const seoClean=seoRaw.replace(/```json\\s*/gi,'').replace(/```\\s*/g,'').trim();const articleClean=articleRaw.replace(/```json\\s*/gi,'').replace(/```\\s*/g,'').trim();let seo={metaTitle:approvedRow._finalTitle,metaDescription:'',slug:'',excerpt:''};let articleData={articleHTML:''};try{seo={...seo,...JSON.parse(seoClean)};}catch(e){console.warn('SEO parse error:',e.message);}try{articleData={...articleData,...JSON.parse(articleClean)};}catch(e){console.warn('Article parse error:',e.message);articleData.articleHTML=articleClean;}let html=articleData.articleHTML;html=html.replace(/\\n\\s*\\n/g,'\\n');html=html.replace(/>\\s+</g,'><');html=html.replace(/  +/g,' ');html=html.trim();const safeSlug=approvedRow._finalTitle.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9\\s-]/g,'').replace(/\\s+/g,'-').replace(/-+/g,'-').substring(0,80);return[{json:{_rowNumber:approvedRow._rowNumber,_finalTitle:approvedRow._finalTitle,_keyword:approvedRow._keyword,_articleHTML:html,_metaTitle:approvedRow._finalTitle,_metaDescription:seo.metaDescription,_slug:safeSlug,_excerpt:seo.excerpt,_found:true}}];"
+      },
+      "id": "a0690396-758b-4ed8-b590-2f211bd48d54",
+      "name": "Merge Article and SEO",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1504,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.unsplash.com/search/photos?query={{ encodeURIComponent($json._imageSearchQuery || $json._keyword || 'immobilien') }}&per_page=5&orientation=landscape&content_filter=high",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Client-ID gIBq_j7G6u1h4AXMkvfFN4ylplDwTRO1Ya-zDcJqvCA"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "34c832ad-c337-443e-b9c0-ff284dfd24c5",
+      "name": "Generate Featured Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1296,
+        2032
+      ],
+      "notes": "Searches Unsplash with translated English keyword. Gets 5 results for best match. Query baked in URL."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Unsplash response — with silent fallback, never crashes\nconst response = $json;\nconst mergedData = $('Merge Article and SEO').item.json;\n\nconsole.log('Unsplash total results:', response?.total || 0);\nconsole.log('Search query used:', mergedData._imageSearchQuery || mergedData._keyword || '?');\n\nlet rawUrl = '';\nconst result = response?.results?.[0];\nif (result?.urls?.raw) rawUrl = result.urls.raw;\nelse if (result?.urls?.full) rawUrl = result.urls.full;\nelse if (result?.urls?.regular) rawUrl = result.urls.regular;\n\nif (!rawUrl) {\n  console.warn('No Unsplash results — using fallback real estate image');\n  rawUrl = 'https://images.unsplash.com/photo-1560518883-ce09059eeffa';\n}\n\nconst cleanUrl = rawUrl.split('?')[0] + '?w=1792&h=1024&fit=crop&auto=format&q=80';\nconst photographer = result?.user?.name || 'Unsplash';\n\nconsole.log('Image URL:', cleanUrl.substring(0, 100));\n\nreturn [{\n  json: {\n    ...mergedData,\n    _imageUrl: cleanUrl,\n    _photographer: photographer\n  }\n}];"
+      },
+      "id": "f66a6c73-2645-41a9-bfc6-286b62ccd582",
+      "name": "Extract Image URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1056,
+        1760
+      ],
+      "notes": "Extracts Unsplash raw URL and builds a 1792x1024 clean URL for download."
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json;\nconst imageUrl = data._imageUrl || data._hostedImageUrl || '';\n\nconst FIELD_NAME       = 'name';\nconst FIELD_SLUG       = 'slug';\nconst FIELD_IMAGE      = 'image';\nconst FIELD_HEADING    = 'heading';\nconst FIELD_SUBHEADING = 'subheading';\nconst FIELD_BODY       = 'verstehen-der-hypothekenarten-2';\nconst FIELD_DATE       = 'date';\n\nconst fieldData = {};\nfieldData[FIELD_NAME]       = data._finalTitle;\nfieldData[FIELD_SLUG]       = data._slug;\nfieldData[FIELD_HEADING]    = data._finalTitle;\nfieldData[FIELD_SUBHEADING] = data._excerpt || data._metaDescription || '';\nfieldData[FIELD_BODY]       = data._articleHTML;\nfieldData[FIELD_DATE]       = new Date().toISOString();\n\nif (imageUrl) {\n  fieldData[FIELD_IMAGE] = { url: imageUrl };\n}\n\nreturn [{\n  json: {\n    _rowNumber:  data._rowNumber,\n    _finalTitle: data._finalTitle,\n    _keyword:    data._keyword,\n    _slug:       data._slug,\n    _imageUrl:   imageUrl,\n    _fieldData:  fieldData\n  }\n}];"
+      },
+      "id": "b28a39e1-34cc-4a56-aad8-afe88654ff90",
+      "name": "Prepare Webflow Item Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        2032
+      ],
+      "notes": "Builds the Webflow CMS item payload using the CDN-hosted image URL from Webflow Assets."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.webflow.com/v2/collections/68c6826a021d47e15c65a4d4/items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-version",
+              "value": "2.0.0"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer 860689508b3838c0e71fa73a1005908169ef84c090aed192fef8fba91e0150db"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"isArchived\": false,\n  \"isDraft\": false,\n  \"fieldData\": {{ JSON.stringify($json._fieldData) }}\n}",
+        "options": {
+          "response": {}
+        }
+      },
+      "id": "a202b2c9-f55b-43ff-bbee-33a0c5ea7977",
+      "name": "Create Webflow Item",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        384,
+        2032
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const webflowResponse=$json;const priorData=$('Prepare Webflow Item Data').item.json;const itemId=webflowResponse?.id||webflowResponse?.data?.id||'unknown';const itemSlug=webflowResponse?.fieldData?.slug||priorData._slug||'';const editorUrl='https://webflow.com/design/68b5d5548c1c4a46ee976ffd/page/68c6826a021d47e15c65a4d4/item/'+itemId;return[{json:{_rowNumber:priorData._rowNumber,_finalTitle:priorData._finalTitle,_keyword:priorData._keyword,_itemId:itemId,_itemSlug:itemSlug,_draftUrl:editorUrl,_rawResponse:webflowResponse}}];"
+      },
+      "id": "ff0888fe-b57e-4228-8f4e-a9e1d86a4527",
+      "name": "Extract Draft Item URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        2032
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "12o5bfBfFz_DaCFvmIo5kKkvL_nZqJhi4AteCD1QHiCM",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Webflow Blog Pipeline",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Keyword": "={{ $json._keyword }}",
+            "Article Status": "Draft Ready",
+            "Draft Link": "={{ $json._draftUrl }}",
+            "Webflow Item ID": "={{ $json._itemId }}"
+          },
+          "matchingColumns": [
+            "Keyword"
+          ],
+          "schema": [
+            {
+              "id": "Keyword",
+              "displayName": "Keyword",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Article Status",
+              "displayName": "Article Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": false,
+              "type": "string"
+            },
+            {
+              "id": "Draft Link",
+              "displayName": "Draft Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": false,
+              "type": "string"
+            },
+            {
+              "id": "Webflow Item ID",
+              "displayName": "Webflow Item ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": false,
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "efec3d9b-5587-4737-9faf-96ba45aa297d",
+      "name": "Update Sheet Draft Ready",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        864,
+        2032
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "plUzKc6s3wUxbrNa",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "e1980407-b77b-4101-9f52-adaa0b8cc9e4",
+      "name": "No Approval Stop",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -2016,
+        2304
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Flow 1 Daily Title Generator": {
+      "main": [
+        [
+          {
+            "node": "Get All Rows Keywords",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Rows Keywords": {
+      "main": [
+        [
+          {
+            "node": "Filter Empty Keyword Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Empty Keyword Rows": {
+      "main": [
+        [
+          {
+            "node": "Keyword Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keyword Found": {
+      "main": [
+        [
+          {
+            "node": "Generate Title Suggestions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Keyword Stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Title Suggestions": {
+      "main": [
+        [
+          {
+            "node": "Format Titles Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Titles Output": {
+      "main": [
+        [
+          {
+            "node": "Save Titles to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flow 2 Weekly One Article Generator": {
+      "main": [
+        [
+          {
+            "node": "Get All Rows Approval Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Rows Approval Check": {
+      "main": [
+        [
+          {
+            "node": "Find Approved and Pending Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Approved and Pending Row": {
+      "main": [
+        [
+          {
+            "node": "Approved Row Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved Row Found": {
+      "main": [
+        [
+          {
+            "node": "Fetch Recent Posts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Approval Stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Recent Posts": {
+      "main": [
+        [
+          {
+            "node": "Prepare Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Context": {
+      "main": [
+        [
+          {
+            "node": "Generate Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Article": {
+      "main": [
+        [
+          {
+            "node": "Generate SEO Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate SEO Meta": {
+      "main": [
+        [
+          {
+            "node": "Merge Article and SEO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Article and SEO": {
+      "main": [
+        [
+          {
+            "node": "Translate Title for Image Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Translate Title for Image Search": {
+      "main": [
+        [
+          {
+            "node": "Extract Translated Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Translated Query": {
+      "main": [
+        [
+          {
+            "node": "Generate Featured Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Featured Image": {
+      "main": [
+        [
+          {
+            "node": "Extract Image URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Image URL": {
+      "main": [
+        [
+          {
+            "node": "Prepare Webflow Item Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Webflow Item Data": {
+      "main": [
+        [
+          {
+            "node": "Create Webflow Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Draft Item URL": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet Draft Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Webflow Item": {
+      "main": [
+        [
+          {
+            "node": "Extract Draft Item URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5da38886-f483-49b1-9ac4-ce97d9725875",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "15ef9f2756e0d0c60120bb2d2c15459450af61a9dfab276779777ae44748e169"
+  },
+  "id": "3IW32QxApyzielVp",
+  "tags": []
+}

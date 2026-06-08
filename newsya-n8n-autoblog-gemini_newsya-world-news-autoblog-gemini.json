@@ -1,0 +1,481 @@
+{
+  "name": "Newsya World News Auto-Blog (Gemini AI Hourly)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "08aeb53f-1dd0-41ac-8cf8-9b0f8a23bb3d",
+      "name": "Hourly Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        12816,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://trends.google.com/trending/rss?geo=US",
+        "options": {}
+      },
+      "id": "eec09442-7aee-42ff-a8f2-b9906b13312a",
+      "name": "Fetch Google Trends RSS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        13056,
+        32
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse ALL worldwide trends, randomize, 30-day dedup\nconst STATIC_USED_TOPICS_KEY = 'usedNewsTopics';\nconst rawXml = $json.data || $json.body || '';\n\nconst items = rawXml.split('<item>').slice(1);\nconst allTrends = items.map(item => {\n  let title = '';\n  let snippet = '';\n  const tStart = item.indexOf('<title>');\n  const tEnd = item.indexOf('</title>');\n  if (tStart !== -1 && tEnd !== -1) {\n    title = item.substring(tStart + 7, tEnd);\n    title = title.replace('<![CDATA[', '').replace(']]>', '').trim();\n  }\n  const dStart = item.indexOf('<description>');\n  const dEnd = item.indexOf('</description>');\n  if (dStart !== -1 && dEnd !== -1) {\n    snippet = item.substring(dStart + 13, dEnd);\n    snippet = snippet.replace('<![CDATA[', '').replace(']]>', '').trim();\n    snippet = snippet.replace(/<[^>]*>/g, ' ').trim();\n  }\n  return { title, snippet };\n}).filter(t => t.title.length > 3);\n\nconst today = new Date().toISOString().slice(0, 10);\nlet usedMap = {};\ntry { usedMap = JSON.parse($getWorkflowStaticData('global')[STATIC_USED_TOPICS_KEY] || '{}'); } catch(e) {}\n\nconst cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30);\nconst cutoffStr = cutoff.toISOString().slice(0, 10);\nObject.keys(usedMap).forEach(d => { if (d < cutoffStr) delete usedMap[d]; });\n\nconst allUsedTopics = Object.values(usedMap).flat();\nconst freshTrends = allTrends.filter(t => !allUsedTopics.includes(t.title));\n\nlet selected, source;\nif (freshTrends.length > 0) {\n  selected = freshTrends[Math.floor(Math.random() * freshTrends.length)];\n  source = 'google_trends_worldwide';\n} else {\n  const fallbackPool = [\n    { title: 'Global Climate Summit Reaches Historic Agreement on Emissions', snippet: 'World leaders agree on new climate targets.' },\n    { title: 'Major Earthquake Strikes Southeast Asia Triggering Warnings', snippet: 'Emergency services mobilized across the region.' },\n    { title: 'International Trade Tensions Rise Between Major Economies', snippet: 'New tariffs impact global markets.' },\n    { title: 'United Nations Launches New Humanitarian Aid Initiative', snippet: 'Billions pledged for conflict zones worldwide.' },\n    { title: 'Space Agency Announces Breakthrough Discovery on Mars', snippet: 'Unprecedented findings from Mars exploration.' },\n    { title: 'Global Tech Giants Face Regulatory Challenges Worldwide', snippet: 'Governments push for stricter oversight.' },\n    { title: 'Olympic Committee Reveals Host City for Future Games', snippet: 'New host city announced for upcoming Olympics.' },\n    { title: 'Artificial Intelligence Revolution Transforms Healthcare', snippet: 'AI-driven diagnostics reshape medicine.' },\n    { title: 'Rising Sea Levels Threaten Coastal Communities Globally', snippet: 'Climate impacts accelerate in coastal regions.' },\n    { title: 'Global Economy Shows Recovery Signs After Downturn', snippet: 'Economic indicators point to improvement.' },\n    { title: 'Cybersecurity Threat Targets Government Systems Worldwide', snippet: 'Coordinated attacks on infrastructure.' },\n    { title: 'Renewable Energy Investment Hits Record High Globally', snippet: 'Solar and wind projects surge worldwide.' },\n    { title: 'Major Political Shift in European Elections', snippet: 'Results reshape European politics.' },\n    { title: 'Global Food Crisis Deepens in Developing Nations', snippet: 'Supply disruptions impact food security.' },\n    { title: 'Historic Peace Agreement Signed Between Rival Nations', snippet: 'Diplomatic breakthrough ends decades of conflict.' },\n    { title: 'New Medical Breakthrough Offers Hope for Rare Diseases', snippet: 'Promising treatment developments announced.' },\n    { title: 'International Sports Federation Announces Rule Changes', snippet: 'New regulations transform competitive sports.' },\n    { title: 'Global Migration Patterns Shift Due to Economics', snippet: 'New trends in international migration.' },\n    { title: 'Wildfire Season Intensifies Across Multiple Continents', snippet: 'Record fires impact communities worldwide.' },\n    { title: 'Electric Vehicle Sales Surge Reshaping Auto Industry', snippet: 'EV adoption accelerates globally.' }\n  ];\n  const freshFallbacks = fallbackPool.filter(f => !allUsedTopics.includes(f.title));\n  selected = freshFallbacks.length > 0 ? freshFallbacks[Math.floor(Math.random() * freshFallbacks.length)] : fallbackPool[Math.floor(Math.random() * fallbackPool.length)];\n  source = 'fallback_world_news';\n}\n\nif (!usedMap[today]) usedMap[today] = [];\nif (!usedMap[today].includes(selected.title)) usedMap[today].push(selected.title);\n$getWorkflowStaticData('global')[STATIC_USED_TOPICS_KEY] = JSON.stringify(usedMap);\n\nreturn [{ json: { trendingTopic: selected.title, context: selected.snippet, topicSource: source } }];"
+      },
+      "id": "8afa57c9-02ae-4bcb-a3d0-1014ce78460d",
+      "name": "Parse & Randomize Trends",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        13296,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: {\n  ...$json,\n  _wpBase: 'https://newsya.com',\n  _auth: 'Basic ' + Buffer.from('admin:3UTG VH8H JAGD NYCT N3NK tnR9').toString('base64')\n}}];"
+      },
+      "id": "789a9450-bdb4-4ee6-afea-699bfee6ad3c",
+      "name": "WP Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        13536,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const CATEGORIES = [\n  { id: 2, name: \"Don't Miss\" },\n  { id: 3, name: 'Featured' },\n  { id: 4, name: 'Featured Animals' },\n  { id: 5, name: 'Featured Asia' },\n  { id: 6, name: 'Featured Celebs' },\n  { id: 7, name: 'Featured Health' },\n  { id: 8, name: 'Featured Lifestyle' },\n  { id: 9, name: 'Featured Social Affairs' },\n  { id: 10, name: 'Featured Sports' },\n  { id: 11, name: 'Featured Travel & Tourism' },\n  { id: 12, name: 'Featured US News' },\n  { id: 13, name: 'Featured World News' },\n  { id: 14, name: 'Lifestyle' },\n  { id: 15, name: 'Political News' },\n  { id: 16, name: 'Politics' },\n  { id: 17, name: 'Promoted Content' },\n  { id: 18, name: 'Travel & Tourism' },\n  { id: 19, name: 'Trending Posts' },\n  { id: 20, name: 'US News' },\n  { id: 21, name: 'World News' },\n  { id: 22, name: 'Animals' },\n  { id: 23, name: 'Business' },\n  { id: 24, name: 'Celebrities' },\n  { id: 25, name: 'East Asia' },\n  { id: 26, name: 'Economy' },\n  { id: 27, name: 'Health' },\n  { id: 28, name: 'Population' },\n  { id: 29, name: 'Sports' }\n];\nreturn CATEGORIES.map(c => ({ json: c }));"
+      },
+      "id": "ad5f917f-3dd3-40b6-8184-01f4fb0e8097",
+      "name": "Fetch WP Categories",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        13776,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const categories = $input.all().map(i => i.json);\nconst trendData = $(\"WP Config\").first().json;\nconst catString = categories.map(c => c.id + ' = ' + c.name).join(String.fromCharCode(10));\nreturn [{ json: { ...trendData, _catList: catString, _catData: JSON.stringify(categories) } }];"
+      },
+      "id": "48e7e1dc-78c9-48b9-a985-2a6e1c8d32fe",
+      "name": "Format Categories for Gemini",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        14016,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const topic = $json.trendingTopic;\nconst context = $json.context || '';\nconst catList = $json._catList;\n\nconst sysMsg = `You are a professional English news journalist. Write a detailed (2000-2500 words) NEWS article.\n\n### RULES:\n- Write 100% in professional ENGLISH\n- SEO-optimized headline (8-15 words), attention-grabbing but not clickbait\n- NO H1 in HTML body - start with introduction directly\n- Structure: Intro, Key Highlights, 8-10 H2/H3 sections, FAQ (5 questions), Conclusion\n- Journalistic tone with facts, data, expert perspectives\n\n### CATEGORY ASSIGNMENT:\nMatch to the BEST category from this list:\n${catList}\n\nPRIORITY: International -> World News (21), US -> US News (20), Politics -> Politics (16), Business -> Business (23), Economy -> Economy (26), Health -> Health (27), Sports -> Sports (29), Celebrities -> Celebrities (24), Travel -> Travel & Tourism (18), Lifestyle -> Lifestyle (14), Animals -> Animals (22), Asia -> East Asia (25), Social -> Featured Social Affairs (9), Default -> World News (21)\n\n### IMAGE KEYWORDS (CRITICAL):\nCreate exactly 3 Unsplash search terms. FIRST keyword is primary search.\n- Use CONCRETE visual subjects only (objects, places, people, things)\n- NEVER use: news, update, report, breaking, article, trending\n- Think like a photographer: what real thing would you photograph?\nExamples: Pokemon -> [\"pokemon pikachu figurine\", \"gaming store shelves\", \"anime merchandise display\"]\nClimate -> [\"solar panels rooftop\", \"wind turbine field\", \"melting glacier ice\"]\n\nReturn ONLY valid JSON:\n{\"title\": \"Headline\", \"articleHTML\": \"<HTML content>\", \"category_id\": ID, \"categoryReason\": \"Why\", \"slug\": \"url-slug\", \"metaDescription\": \"150 chars\", \"excerpt\": \"2 sentences\", \"imageKeywords\": [\"kw1\", \"kw2\", \"kw3\"]}`;\n\nconst userMsg = `Topic: \"${topic}\". Context: \"${context}\". Write comprehensive English news article. Pick most accurate category. Generate SPECIFIC visual image keywords.`;\n\nconst geminiBody = {\n  system_instruction: { parts: [{ text: sysMsg }] },\n  contents: [{ parts: [{ text: userMsg }] }],\n  generationConfig: {\n    temperature: 0.85,\n    maxOutputTokens: 65000,\n    responseMimeType: 'application/json'\n  }\n};\n\nreturn [{ json: { ...$json, _geminiBody: geminiBody } }];"
+      },
+      "id": "22cd2df1-8b68-4d26-a048-49eaaaf740d7",
+      "name": "Prepare Gemini Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        14256,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=AIzaSyCdGSf7uUQq_lDZmgtpLF6FQAp0TrEKf6M",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json._geminiBody) }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "id": "5c1f2672-e3d6-4cad-bd61-f24166280086",
+      "name": "Generate Article (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        14496,
+        32
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 10000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Gemini response - with JSON repair for unescaped HTML quotes\nconst trendData = $(\"Format Categories for Gemini\").first().json;\nconst fullResponse = JSON.stringify($json).substring(0, 1000);\n\nif ($json.error) {\n  throw new Error('Gemini API Error: ' + ($json.error.message || 'Unknown'));\n}\n\nlet allParts = [];\ntry {\n  allParts = $json.candidates[0].content.parts || [];\n} catch(e) {\n  throw new Error('Empty Gemini response: ' + fullResponse.substring(0, 200));\n}\n\n// Find the non-thinking part with actual content\nlet rawText = '';\nfor (let i = allParts.length - 1; i >= 0; i--) {\n  if (!allParts[i].text) continue;\n  if (allParts[i].thought === true) continue;\n  rawText = allParts[i].text.trim();\n  break;\n}\n\nif (!rawText) {\n  throw new Error('No content in Gemini response');\n}\n\n// Clean markdown wrappers\nif (rawText.startsWith('```json')) rawText = rawText.substring(7);\nif (rawText.startsWith('```')) rawText = rawText.substring(3);\nif (rawText.endsWith('```')) rawText = rawText.slice(0, -3);\nrawText = rawText.trim();\n\n// Try direct parse first\nlet parsed = null;\ntry {\n  parsed = JSON.parse(rawText);\n} catch(e) {\n  // JSON repair: extract fields manually when Gemini has unescaped quotes in HTML\n  try {\n    function extractField(json, field) {\n      const key = '\"' + field + '\"';\n      const idx = json.indexOf(key);\n      if (idx === -1) return null;\n      const afterColon = json.indexOf(':', idx + key.length);\n      if (afterColon === -1) return null;\n      const rest = json.substring(afterColon + 1).trim();\n      if (rest.startsWith('\"')) {\n        // String field - find the closing quote by looking for next field pattern\n        const nextFields = ['\"articleHTML\"', '\"category_id\"', '\"categoryReason\"', '\"slug\"', '\"metaDescription\"', '\"excerpt\"', '\"imageKeywords\"'];\n        let endIdx = rest.length;\n        for (const nf of nextFields) {\n          const nfIdx = rest.indexOf(nf);\n          if (nfIdx > 0 && nfIdx < endIdx) endIdx = nfIdx;\n        }\n        let val = rest.substring(1, endIdx);\n        // Remove trailing comma, quote\n        val = val.replace(/\",?\\s*$/, '').replace(/\"\\s*,\\s*$/, '');\n        return val;\n      }\n      if (rest.startsWith('[')) {\n        const endBracket = rest.indexOf(']');\n        if (endBracket !== -1) {\n          try { return JSON.parse(rest.substring(0, endBracket + 1)); } catch(e2) { return []; }\n        }\n      }\n      // Number\n      const numMatch = rest.match(/^(\\d+)/);\n      if (numMatch) return parseInt(numMatch[1]);\n      return null;\n    }\n    \n    parsed = {\n      title: extractField(rawText, 'title') || trendData.trendingTopic || 'News Update',\n      articleHTML: extractField(rawText, 'articleHTML') || '<p>Article content</p>',\n      category_id: extractField(rawText, 'category_id') || 21,\n      categoryReason: extractField(rawText, 'categoryReason') || '',\n      slug: extractField(rawText, 'slug') || 'news-article',\n      metaDescription: extractField(rawText, 'metaDescription') || '',\n      excerpt: extractField(rawText, 'excerpt') || '',\n      imageKeywords: extractField(rawText, 'imageKeywords') || []\n    };\n  } catch(e2) {\n    throw new Error('JSON Parse Error: ' + e.message);\n  }\n}\n\nif (!parsed.title || parsed.title.length < 10) {\n  parsed.title = parsed.title || trendData.trendingTopic || 'Breaking News';\n}\nif (typeof parsed.category_id !== 'number') {\n  parsed.category_id = parseInt(parsed.category_id) || 21;\n}\n\nreturn [{ json: { ...trendData, ...parsed } }];"
+      },
+      "id": "dab0409a-387b-4fbc-b41d-7714d8c2243e",
+      "name": "Parse & Validate Article",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        14736,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.unsplash.com/search/photos?query=' + encodeURIComponent(($json.imageKeywords && $json.imageKeywords.length > 0) ? $json.imageKeywords[0] : $json.title) + '&per_page=10&order_by=relevant' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Client-ID pWk9PxvZvfORXppFU7G8CgiKDSS_XIgtlYcuQontNr4"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "93f5bf4e-e9dd-4645-9a38-f6fd584b211e",
+      "name": "Fetch Image from Unsplash",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        14976,
+        32
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pick unused image, optimize size for fast WP loading\nconst STATIC_USED_IMAGES_KEY = 'usedImageIds';\nconst results = $json.results || [];\nconst artData = $('Parse & Validate Article').first().json;\n\nlet usedImgMap = {};\ntry { usedImgMap = JSON.parse($getWorkflowStaticData('global')[STATIC_USED_IMAGES_KEY] || '{}'); } catch(e) {}\n\nconst today = new Date().toISOString().slice(0, 10);\nconst cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30);\nconst cutoffStr = cutoff.toISOString().slice(0, 10);\nObject.keys(usedImgMap).forEach(d => { if (d < cutoffStr) delete usedImgMap[d]; });\n\nconst allUsedIds = Object.values(usedImgMap).flat();\nlet freshResults = results.filter(r => r.id && !allUsedIds.includes(r.id));\nif (freshResults.length === 0) freshResults = results;\n\nlet selected = freshResults.length > 0 ? freshResults[Math.floor(Math.random() * freshResults.length)] : null;\n\nlet imgUrl, imgId;\nif (selected && selected.urls && (selected.urls.regular || selected.urls.small)) {\n  // Optimized: 800px wide, compressed JPEG quality 80, ~50-80KB per image\n  imgUrl = (selected.urls.raw || selected.urls.regular) + '&w=800&h=450&fit=crop&q=80&fm=jpg';\n  imgId = selected.id;\n} else {\n  imgUrl = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=800&h=450&fit=crop&q=80&fm=jpg';\n  imgId = 'fallback_' + Date.now();\n}\n\nif (!usedImgMap[today]) usedImgMap[today] = [];\nif (!usedImgMap[today].includes(imgId)) usedImgMap[today].push(imgId);\n$getWorkflowStaticData('global')[STATIC_USED_IMAGES_KEY] = JSON.stringify(usedImgMap);\n\nreturn [{ json: { ...artData, _imageUrl: imgUrl, _imageAlt: artData.title || '', _imageId: imgId, _slug: artData.slug || 'news' } }];"
+      },
+      "id": "446b04ff-7318-4a54-8702-614618c9bab2",
+      "name": "Build Image URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        15216,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json._imageUrl }}",
+        "options": {}
+      },
+      "id": "ed7bb367-3d5a-4273-980c-35a04d5f2284",
+      "name": "Download Image Binary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        15456,
+        32
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('WP Config').item.json._wpBase }}/wp-json/wp/v2/media",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('WP Config').item.json._auth }}"
+            },
+            {
+              "name": "Content-Disposition",
+              "value": "={{ 'attachment; filename=' + ($json._slug || 'news').substring(0, 30) + '-' + Date.now() + '.jpg' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "image/jpeg"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "4fade972-7f09-42c5-bec9-6231e378fcf8",
+      "name": "Upload Media to WP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        15696,
+        32
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Map media, clean HTML, inject image\nconst mediaResp = $json;\nconst artData = $(\"Parse & Validate Article\").first().json;\nconst mediaId = mediaResp.id || 0;\nconst sourceUrl = mediaResp.source_url || '';\nlet finalHTML = artData.articleHTML || '';\n\n// Clean literal \\n from HTML content\nwhile (finalHTML.indexOf('\\\\n') !== -1) {\n  finalHTML = finalHTML.split('\\\\n').join('');\n}\nwhile (finalHTML.indexOf('\\\\t') !== -1) {\n  finalHTML = finalHTML.split('\\\\t').join('');\n}\n\nif (mediaId && sourceUrl) {\n  const imgTag = '<figure class=\"wp-block-image size-large\"><img src=\"' + sourceUrl + '\" alt=\"' + (artData._imageAlt || '') + '\" style=\"width:100%; border-radius:12px;\" loading=\"lazy\"/></figure>';\n  finalHTML = imgTag + finalHTML;\n}\n\nreturn [{ json: { ...artData, _mediaId: mediaId, articleHTML: finalHTML } }];"
+      },
+      "id": "515d6190-15c1-4323-bf88-373c9014cc9e",
+      "name": "Map Media ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        15936,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Final WP Post Body - only publish good content\nconst artData = $(\"Map Media ID\").first().json;\n\nconst errorTitles = ['JSON Parse Error', 'Error Generating Content', 'No Gemini Response'];\nconst titleStr = artData.title || '';\nif (errorTitles.includes(titleStr) || titleStr.startsWith('Gemini API Error')) {\n  return [];\n}\n\nconst body = {\n  title: artData.title,\n  content: artData.articleHTML,\n  slug: artData.slug,\n  status: 'publish',\n  categories: Array.isArray(artData.category_id) ? artData.category_id : [artData.category_id || 21],\n  featured_media: artData._mediaId || 0\n};\nreturn [{ json: { ...artData, _postBody: body } }];"
+      },
+      "id": "0803e84a-1126-4914-a7d2-c75d35c00db8",
+      "name": "Prepare Post Body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16176,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('WP Config').item.json._wpBase }}/wp-json/wp/v2/posts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('WP Config').item.json._auth }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json._postBody) }}",
+        "options": {}
+      },
+      "id": "a01f080a-4c08-493c-9e0a-46aac921b2e3",
+      "name": "Publish WordPress Post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        16416,
+        32
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Hourly Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Google Trends RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Google Trends RSS": {
+      "main": [
+        [
+          {
+            "node": "Parse & Randomize Trends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Randomize Trends": {
+      "main": [
+        [
+          {
+            "node": "WP Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WP Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch WP Categories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch WP Categories": {
+      "main": [
+        [
+          {
+            "node": "Format Categories for Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Categories for Gemini": {
+      "main": [
+        [
+          {
+            "node": "Prepare Gemini Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Gemini Prompt": {
+      "main": [
+        [
+          {
+            "node": "Generate Article (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Article (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Parse & Validate Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Validate Article": {
+      "main": [
+        [
+          {
+            "node": "Fetch Image from Unsplash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Image from Unsplash": {
+      "main": [
+        [
+          {
+            "node": "Build Image URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Image URL": {
+      "main": [
+        [
+          {
+            "node": "Download Image Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Image Binary": {
+      "main": [
+        [
+          {
+            "node": "Upload Media to WP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Media to WP": {
+      "main": [
+        [
+          {
+            "node": "Map Media ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Media ID": {
+      "main": [
+        [
+          {
+            "node": "Prepare Post Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Post Body": {
+      "main": [
+        [
+          {
+            "node": "Publish WordPress Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "1127b4c0-ab98-474c-a1c1-bcd9c239a190",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6c044ddc9665f3e2e221220e66bf5ab0154c9e5191f2ad65430c8c2fcd6b4180"
+  },
+  "id": "AvlF1GrNVPSZQwYN",
+  "tags": []
+}

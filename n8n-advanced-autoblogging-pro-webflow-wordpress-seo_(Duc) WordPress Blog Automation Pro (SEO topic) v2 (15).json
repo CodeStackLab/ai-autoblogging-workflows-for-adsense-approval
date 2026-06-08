@@ -1,0 +1,1834 @@
+{
+  "name": "(Duc) WordPress Blog Automation Pro (SEO topic) v2",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "image",
+        "prompt": "=Generate a photographic image to be used as the cover image for the article titled {{ $('Blog Planner').first().json.output.title }}, {{ $('Blog Planner').first().json.output.subtitle }}\nThis is the prompt for the image: {{ $('Blog Planner').first().json.output.image.imagePrompt }}, photography, realistic. Do not show any texts in the image.",
+        "options": {
+          "size": "1024x1024"
+        }
+      },
+      "id": "cfc86535-10f7-4970-b5b9-179d56cacd86",
+      "name": "Generate featured image",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "position": [
+        1344,
+        1328
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "openAiApi": {
+          "id": "SLFRxNXx1sykBNgZ",
+          "name": "OpenAi account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"title\": \"Content Schema\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\"\n    },\n    \"subtitle\": {\n      \"type\": \"string\"\n    },\n    \"introduction\": {\n      \"type\": \"string\"\n    },\n    \"slug\": {\n      \"type\": \"string\"\n    },\n    \"googleExcerpt\": {\n      \"type\": \"string\"\n    },\n    \"googleMetaDescription\": {\n      \"type\": \"string\"\n    },\n    \"chapters\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"title\": {\n            \"type\": \"string\"\n          },\n          \"prompt\": {\n            \"type\": \"string\"\n          },\n          \"image\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"imagePrompt\": {\n                \"type\": \"string\"\n              },\n              \"fileName\": {\n                \"type\": \"string\"\n              },\n              \"caption\": {\n                \"type\": \"string\"\n              },\n              \"altText\": {\n                \"type\": \"string\"\n              }\n            }\n          }\n        }\n      }\n    },\n    \"conclusion\": {\n      \"type\": \"string\"\n    },\n    \"image\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"imagePrompt\": {\n          \"type\": \"string\"\n        },\n        \"fileName\": {\n          \"type\": \"string\"\n        },\n        \"caption\": {\n          \"type\": \"string\"\n        },\n        \"altText\": {\n          \"type\": \"string\"\n        }\n      }\n    },\n    \"cta\": {\n      \"type\": \"string\"\n    },\n    \"ctaUrl\": {\n      \"type\": \"string\"\n    },\n    \"companyOffering\": {\n      \"type\": \"string\"\n    }\n  }\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -1152,
+        1088
+      ],
+      "id": "e4c843a3-a73e-4025-8713-829e3c59ccc2",
+      "name": "Structured Output Parser2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=**Write a Chapter for an Article**\n\n**Article Details:**\n- **Topic:** {{ $('Blog Planner').first().json.output.title }}\n- **Subtitle:** {{ $('Blog Planner').first().json.output.subtitle }}\n\n**Chapter Details:**\n- **Chapter Title:** {{ $json.title }}\n- **Chapter Prompt:** {{ $json.prompt }}\n\n**Task:**\nGenerate a chapter for the article using the topic, subtitle, chapter title, and chapter prompt above.\nWrite a detailed, cohesive chapter for an article based on the topic, subtitle, chapter title, and chapter prompt above. The chapter should flow naturally without segmenting the content into many short or shallow subtopics.\n\n**Guidelines:**\n- **Avoid Phrases:** Do not use “In today’s fast-paced world” or similar expressions.\n- **No Product Names:** Refrain from mentioning any names of products or services.\n- **Formatting:** \n  - Return the chapter content as plain text without extra internal titles or headings.\n  - Use markdown formatting (e.g., **bold**, *italic*, lists) where appropriate.\n- **Length & Style:**\n  - The chapter should be about **{{ Math.round($('Settings').first().json['Max word count']) / $('Settings').first().json['Number of chapters'] }} words**.\n  - Keep most sentences under 20 words.\n  - Dive deep into the topic—avoid superficial explanations.\n- **Context Consideration:**\n    {{ $itemIndex > 0 ? \"- Previous chapter title: \" + $input.all()[$itemIndex - 1].json.title : \"\" }}  \n    {{ $itemIndex > 0 ? \"- Previous chapter prompt: \" + $input.all()[$itemIndex - 1].json.prompt : \"\" }}\n    {{ $itemIndex < $input.all().length - 1 ? \"- Next chapter title: \" + $input.all()[$itemIndex + 1].json.title : \"\" }}  \n    {{ $itemIndex < $input.all().length - 1 ? \"- Next chapter prompt: \" + $input.all()[$itemIndex + 1].json.prompt : \"\" }}\n  - Ensure the chapter content is coherent with both previous and following chapters and does not repeat concepts already discussed.\n- **Internal Linking:**\n  - Review the list of blog URLs below:\n    ```\n    {{ $json.internal_links.join(\"\\n\") }}\n    ```\n  - Choose one URL that is relevant to the chapter content and embed it as an internal link with appropriate hyperlink text.\n  - Use each URL only once. If none are relevant, do not add any links.\n- **Integration:**  \n  This chapter is part of a larger article. Do not include an introduction or conclusion that stands alone; ensure the chapter flows naturally into the overall article.\n\n**Output Format:**\nReturn the chapter as a JSON object with two fields:\n```json\n{\n  \"title\": \"string\",\n  \"content\": \"string\"\n}\n```\n\n---",
+        "hasOutputParser": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        320,
+        416
+      ],
+      "id": "6a7e0367-c340-4a97-8c15-a7e44fccdbf2",
+      "name": "Write chapter text"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        -128,
+        320
+      ],
+      "id": "9d18a4d6-ab1e-4b3f-b2f0-6b33b996f4bc",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "content": "## Settings",
+        "height": 431,
+        "width": 567,
+        "color": 2
+      },
+      "id": "679b8a69-82fe-45d7-bfeb-389d9a09c414",
+      "name": "Sticky Note8",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2080,
+        928
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Create Article structure\n",
+        "height": 431,
+        "width": 787,
+        "color": 2
+      },
+      "id": "bbd454be-6be0-425a-b053-84fcbc1d147a",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1536,
+        816
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Generate text for each chapter\n",
+        "height": 511,
+        "width": 2347,
+        "color": 2
+      },
+      "id": "20bd22d2-a241-44c9-930e-e63cdec80626",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -960,
+        288
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Get all internal links\n",
+        "height": 231,
+        "width": 1207,
+        "color": 2
+      },
+      "id": "fe23208e-1ed6-49ea-972f-7e84d978b42b",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1376,
+        1504
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Generate image for each chapter",
+        "height": 431,
+        "width": 2167,
+        "color": 2
+      },
+      "id": "f5a54baa-14de-4c99-ab0f-a3ddfdfafe7c",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        64,
+        688
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Combine and finalize the article\n",
+        "height": 431,
+        "width": 1567,
+        "color": 2
+      },
+      "id": "a47dac57-ceb7-42ce-867c-1bb73f6eee08",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        256,
+        -112
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Publish article to website\n",
+        "height": 431,
+        "width": 367,
+        "color": 2
+      },
+      "id": "c96968e9-96c5-42d1-af5c-f09aebab255f",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1664,
+        -112
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Set featured image for the article\n",
+        "height": 431,
+        "width": 987,
+        "color": 2
+      },
+      "id": "8038f05d-062b-4e15-854f-eaedc41679b1",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1920,
+        464
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"title\": {\n\t\t\t\"type\": \"string\"\n\t\t},\n\t\t\"content\": {\n\t\t\t\"type\": \"string\"\n\t\t}\n\t}\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        464,
+        640
+      ],
+      "id": "46e01d90-4467-4c2d-b88e-5b16530091a2",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.chapters",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        640
+      ],
+      "id": "e6b7e1b2-b927-43ce-b838-369f993e4723",
+      "name": "Split out chapters"
+    },
+    {
+      "parameters": {
+        "url": "=https://{{ $json.Website }}/post-sitemap.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1312,
+        1584
+      ],
+      "id": "aa307373-c0dd-45d1-9ee4-0e1406c1a785",
+      "name": "Get post sitemap"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        -1024,
+        1584
+      ],
+      "id": "1e7fe498-6118-46e1-a452-32708c63af25",
+      "name": "Get XML file"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "urlset.url",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        1584
+      ],
+      "id": "7a0449e4-5737-4b8c-b73a-ea96479540ff",
+      "name": "Split out links"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3db2a3a4-d89e-4848-835c-1d6ac68419ac",
+              "name": "chapter_title",
+              "value": "={{ $json.output.title }}",
+              "type": "string"
+            },
+            {
+              "id": "25fbf572-7e57-4797-99ba-34fc1c8d560a",
+              "name": "chapter_content",
+              "value": "={{ $json.output.content }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        384,
+        112
+      ],
+      "id": "3099c2b8-6c7f-4977-85c6-cddab863cdc2",
+      "name": "Get title chapter and content"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "prompt": "=Generate a photographic image to be used as the cover image for the chapter {{ $json.title }} in the article titled {{ $('Blog Planner').first().json.output.title }},\nThis is the prompt for the image: {{ $json.image.imagePrompt }}, photography, realistic. Do not show any texts in the image.",
+        "options": {
+          "size": "1024x1024"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.7,
+      "position": [
+        672,
+        848
+      ],
+      "id": "4a2b3811-7892-4745-b99e-48b9848d03a6",
+      "name": "Generate chapter image",
+      "credentials": {
+        "openAiApi": {
+          "id": "SLFRxNXx1sykBNgZ",
+          "name": "OpenAi account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://{{ $('Settings').first().json.Website }}/wp-json/wp/v2/media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "wordpressApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Disposition",
+              "value": "=attachment; filename=\"{{ $binary.data.fileName }}.{{ $binary.data.fileExtension }}\""
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "98dc83d1-d827-4e9e-9e99-e28f2b68462f",
+      "name": "Upload chapter images",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1120,
+        752
+      ],
+      "typeVersion": 4.1,
+      "credentials": {
+        "wordpressApi": {
+          "id": "VYI1JLWcqECMRRVh",
+          "name": "Wordpress account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "d4172dc7-3701-4ae5-bb01-f4e9358ffa71",
+      "name": "Merge chapters title and text",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        672,
+        176
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "mode": "markdownToHtml",
+        "markdown": "={{ $json.article }}",
+        "destinationKey": "article",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.markdown",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        176
+      ],
+      "id": "400d7c9e-6958-4b68-8ab5-becf1975ef38",
+      "name": "Markdown to HTML"
+    },
+    {
+      "parameters": {
+        "title": "={{ $('Blog Planner').first().json.output.title }}",
+        "additionalFields": {
+          "content": "={{ $('FInal article in HTML').item.json.article }}",
+          "slug": "={{ $('Blog Planner').first().json.output.slug }}",
+          "status": "publish",
+          "categories": [
+            403
+          ]
+        }
+      },
+      "id": "0b4c6c78-c409-4c22-8a19-e64865906358",
+      "name": "Post on Wordpress",
+      "type": "n8n-nodes-base.wordpress",
+      "position": [
+        1792,
+        176
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "wordpressApi": {
+          "id": "VYI1JLWcqECMRRVh",
+          "name": "Wordpress account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://{{ $('Settings').first().json.Website }}/wp-json/wp/v2/media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "wordpressApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Disposition",
+              "value": "=attachment; filename=\"{{ $('Blog Planner').item.json.output.image.fileName }}.{{ $binary.data.fileExtension }}\""
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "c3d9dc49-44be-488c-97f5-af97e5794a25",
+      "name": "Upload featured image",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        2240,
+        720
+      ],
+      "typeVersion": 4.1,
+      "credentials": {
+        "wordpressApi": {
+          "id": "VYI1JLWcqECMRRVh",
+          "name": "Wordpress account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://{{ $('Settings').first().json.Website }}/wp-json/wp/v2/posts/{{ $('Post on Wordpress').item.json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "wordpressApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "featured_media",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c2a15e40-1939-41e7-835d-c7f829045661",
+      "name": "Set featured image for post",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        2688,
+        720
+      ],
+      "typeVersion": 4.1,
+      "credentials": {
+        "wordpressApi": {
+          "id": "VYI1JLWcqECMRRVh",
+          "name": "Wordpress account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://{{ $('Settings').first().json.Website }}/wp-json/wp/v2/media/{{ $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "wordpressApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "alt_text",
+              "value": "={{ $('Split out chapters').first().json.image.altText }}"
+            },
+            {
+              "name": "title",
+              "value": "={{ $('Split out chapters').first().json.image.caption }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $('Split out chapters').first().json.image.caption }}"
+            },
+            {
+              "name": "description",
+              "value": "={{ $('Split out chapters').first().json.image.caption }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        752
+      ],
+      "id": "0370e201-988d-4239-8dbc-196693316e40",
+      "name": "Update image meta data",
+      "credentials": {
+        "wordpressApi": {
+          "id": "VYI1JLWcqECMRRVh",
+          "name": "Wordpress account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "batchSize": 5,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        384,
+        880
+      ],
+      "id": "ade288dc-5c2a-4318-a4bc-14a232cccae7",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://{{ $('Settings').first().json.Website }}/wp-json/wp/v2/media/{{ $json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "wordpressApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "alt_text",
+              "value": "={{ $('Blog Planner').first().json.output.image.altText }}"
+            },
+            {
+              "name": "title",
+              "value": "={{ $('Blog Planner').first().json.output.image.caption }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $('Blog Planner').first().json.output.image.caption }}"
+            },
+            {
+              "name": "description",
+              "value": "={{ $('Blog Planner').first().json.output.image.caption }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2464,
+        720
+      ],
+      "id": "ea71a984-0103-4fd3-90df-68057eb73334",
+      "name": "Update featured image meta data",
+      "credentials": {
+        "wordpressApi": {
+          "id": "VYI1JLWcqECMRRVh",
+          "name": "Wordpress account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "batchSize": "={{ $('Settings').item.json['Number of chapters'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        96,
+        320
+      ],
+      "id": "3c6809a2-e66c-4034-b561-b17fabd9e936",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "content": "## Generate featured image",
+        "height": 431,
+        "width": 1347,
+        "color": 2
+      },
+      "id": "525fc292-1d21-407c-ada4-50008115cd6e",
+      "name": "Sticky Note7",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        944,
+        1168
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## SEO\n",
+        "height": 431,
+        "width": 507,
+        "color": 2
+      },
+      "id": "d52949ad-c1cf-48ee-9628-3902afe30039",
+      "name": "Sticky Note9",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2720,
+        464
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://{{ $('Settings').first().json.Website }}/wp-json/wp/v2/posts/{{ $('Post on Wordpress').item.json.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "wordpressApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "excerpt",
+              "value": "={{ $('Blog Planner').first().json.output.googleExcerpt }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2912,
+        720
+      ],
+      "id": "492ad0a5-97c2-430c-a28a-304130fb5aeb",
+      "name": "Set excerpt",
+      "credentials": {
+        "wordpressApi": {
+          "id": "VYI1JLWcqECMRRVh",
+          "name": "Wordpress account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        544
+      ],
+      "id": "d9ec1d45-259d-4067-b242-68df72b66e8d",
+      "name": "Wait",
+      "webhookId": "ecc9702f-fabf-4b8e-957e-11a05033f36e"
+    },
+    {
+      "parameters": {
+        "maxItems": 20
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        1584
+      ],
+      "id": "d6f592c4-ddc2-42d7-a7fe-0de49cd06c11",
+      "name": "Limit1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a5e0892b-6f70-46d4-81fc-e33321dc87b9",
+              "leftValue": "={{ $json.Website }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b4b4c8d5-9acb-4b8d-be85-7cb70954da7d",
+              "leftValue": "={{ $json['Seed keyword'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "48f46993-3214-48b6-a7d1-54a23c0cad48",
+              "leftValue": "={{ $json['Target audience'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5599e8bf-4ed9-4316-9b2d-3eea6f74e9a3",
+              "leftValue": "={{ $json['Max word count'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "4b177d23-d6e7-4444-8bbb-fe4d5064da03",
+              "leftValue": "={{ $json['Number of chapters'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "34b9e9d2-c5a3-4878-a12a-f5ad87b43efa",
+              "leftValue": "={{ $json['Introduction length'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "68969bc3-a14a-4459-95d3-7c6a0cb279ce",
+              "leftValue": "={{ $json['Conclusion length'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "dateTime",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "30633e71-924d-4f0f-9ea8-f2d4a119ae51",
+              "leftValue": "={{ $json.style }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "ecb3a6a6-a19a-40b5-8026-2b26cca361de",
+              "leftValue": "={{ $json['Category ID'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1600,
+        1024
+      ],
+      "id": "7f501489-2d7a-453d-ab23-5d9314752cf7",
+      "name": "Check inputs"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2016,
+        720
+      ],
+      "id": "24cdc67a-6171-4235-ac13-3a78a35bf4df",
+      "name": "Add featured image",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8cada260-4cd5-4470-8dba-139cec531ddc",
+              "name": "output",
+              "value": "={{ $('Blog Planner').item.json.output }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -576,
+        880
+      ],
+      "id": "14b77452-3348-4e1e-a76b-e9d8b011c755",
+      "name": "Get output"
+    },
+    {
+      "parameters": {
+        "content": "Create Save Folder on Drive",
+        "height": 431,
+        "width": 467,
+        "color": 2
+      },
+      "id": "7f2528c7-a724-4447-95b3-c75346f9d943",
+      "name": "Sticky Note10",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -864,
+        608
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Save to Doc on Drive\n",
+        "height": 431,
+        "width": 767,
+        "color": 2
+      },
+      "id": "f5978a9a-596a-4013-b79b-7c901f366016",
+      "name": "Sticky Note11",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3040,
+        464
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b6877f11-541d-4ac5-8556-f10374322f2a",
+              "name": "article",
+              "value": "={{ $json.article }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        176
+      ],
+      "id": "2248bdec-0310-4af2-a01b-4989e0d35485",
+      "name": "FInal article in HTML"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cd9e8fee-8386-4410-8cb4-5ef83c265d52",
+              "name": "article",
+              "value": "={{ $json.article }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        176
+      ],
+      "id": "4eb1d12f-51e4-4b7e-90f3-ff4e424ffabe",
+      "name": "Final article in Markdown"
+    },
+    {
+      "parameters": {
+        "jsCode": "let article = \"\";\n\n// Introduction\narticle += $('Blog Planner').first().json.output.introduction;\narticle += \"\\n\\n\";\n\nfor (const item of $input.all()) {\n  // Add the chapter title as a level 2 Markdown header\n  article += \"## \" + item.json.chapter_title + \"\\n\\n\";\n  \n  // Insert the chapter image if it exists (Markdown image syntax)\n  if (item.json.source_url) {\n    article += `![${item.json.title.rendered}](${item.json.source_url})\\n\\n`;\n  }\n  \n  // Add the chapter content\n  article += item.json.chapter_content;\n  article += \"\\n\\n\";\n}\n\n// Conclusion\narticle += \"## Final words\\n\\n\";\narticle += $('Blog Planner').first().json.output.conclusion;\narticle += \"\\n\\n\";\n\n// Call-to-Action (CTA)\narticle += $('Blog Planner').first().json.output.cta + \"\\n\\n\";\narticle += \"Learn more: [\" + $('Blog Planner').first().json.output.ctaUrl + \"](\" + $('Blog Planner').first().json.output.ctaUrl + \")\\n\\n\";\n\n// Company Offering\narticle += \"## About us\\n\\n\";\narticle += $('Blog Planner').first().json.output.companyOffering;\n\nreturn [\n  {\n    \"article\": article\n  }\n];\n"
+      },
+      "id": "093e49a0-b0ac-4760-9bc9-c9926a25db01",
+      "name": "Combine into article",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        896,
+        176
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "loc",
+              "renameField": true,
+              "outputFieldName": "internal_links"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        1584
+      ],
+      "id": "10611fbf-c32f-4d57-8034-2521d9ba86b9",
+      "name": "Aggregate internal links"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "chatgpt-4o-latest",
+          "mode": "list",
+          "cachedResultName": "chatgpt-4o-latest"
+        },
+        "options": {
+          "maxRetries": 2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -1360,
+        1104
+      ],
+      "id": "a198ce4e-ddad-4c3d-a502-c0653ab3d8e9",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "SLFRxNXx1sykBNgZ",
+          "name": "OpenAi account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "chatgpt-4o-latest",
+          "mode": "list",
+          "cachedResultName": "chatgpt-4o-latest"
+        },
+        "options": {
+          "maxRetries": 2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        640
+      ],
+      "id": "061d834b-5f99-461b-9502-d7af90f9c1e2",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "SLFRxNXx1sykBNgZ",
+          "name": "OpenAi account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=## Instructions\nWrite a article about {{ $json['Seed keyword'] }} that targets {{ $json['Target audience'] }} in {{ $json.style }} writing style. The article should have {{ $json['Number of chapters'] }} chapters with {{ $json['Max word count'] }} maximum word count. \n\n### Title and Subtitle\nWrite an **engaging title** and a **concise subtitle** that reflects the topic.\n\n### Introduction\nWrite an introduction of approximately **{{ $json['Introduction length'] }} words** that introduces the topic and sets the stage for the rest of the article.\n\n- **Avoid phrases** like:\n  - \"In this article\"\n  - \"In the fast-paced world\"\n  - \"Transformative\"\n\n### Slug\nCreate a **short, SEO-friendly URL slug** of 3-5 words:\n\n- Ensure it contains the **SEO keyword phrase**.\n- Use **dashes (-)** to separate words.\n\n### Google Excerpt\nWrite a **Google-friendly excerpt** (up to **160 characters**):\n\n- Use an **active voice**.\n- Include the **target key phrase**.\n\n### Google Meta Description\nBased on the article content:\n\n- Limit to **156 characters**.\n- Use an **active voice** and make it **actionable**.\n- Include the **target key phrase**.\n\n### Chapters\nCreate detailed chapter content:\n\n- **Structure**:\n  - Provide a title and an **exhaustive prompt** for each chapter.\n  - Place chapters in an array field called **chapters**, with fields:\n    - `title`\n    - `prompt`\n    - `image`\n  - Ensure a **logical flow** between chapters without repeating concepts.\n  - Avoid generic titles like \"Chapter 1,\" \"Chapter 2,\" etc.; use **descriptive titles**.\n\n- **Markdown Formatting**:\n  - Use **bold**, *italic*, and _underline_ styles when appropriate.\n  - Include **lists** and **numbered lists** as needed.\n\n- **Image Details** for Each Chapter:\n  - **Image Prompt**: A vivid and detailed description of the image.\n  - **File Name**: A descriptive file name for the image (without an extension).\n  - **Caption**: A succinct summary of the image content.\n  - **Alt Text**: An accessibility-focused description of the image.\n\n### Conclusion\nWrite a **{{ $json['Conclusion length'] }}-word conclusion** summarizing the article and leaving the reader with a final takeaway.\n\n### Call-to-Action (CTA) and Company Offering\n- **CTA**: At the end of the article, include a compelling call-to-action message that motivates readers to take the next step: {{ $('Settings').item.json.CTA }} \n- **CTA URL**: Provide a URL for the CTA: {{ $('Settings').item.json['CTA URL'] }}\n- **Company Offering**: Include a detailed description of the company’s offering: {{ $('Settings').item.json['Company Offering'] }}\n\n---\n\n## Image Details for Article Cover\nThe article should include a **featured image object** with the following fields:\n\n- **Image Prompt**: A vivid and detailed description of the image reflecting the article's content and sentiment.\n- **File Name**: A descriptive file name for the cover image (without an extension).\n- **Caption**: A succinct summary of the cover image content.\n- **Alt Text**: An accessibility-focused description of the cover image.\n\n**Requirements** for the Cover Image:\n- **Aspect Ratio**: 16:9\n- Must be **relevant** to the article's content and sentiment.\n- Contain **rich details** and reflect the text content in a **photo-realistic style**.\n- Exclude any text other than the DALL-E 3 prompt.\n\n---\n\n### Output Format: JSON\n```json\n{\n  \"title\": \"string\",\n  \"subtitle\": \"string\",\n  \"introduction\": \"string\",\n  \"slug\": \"string\",\n  \"googleExcerpt\": \"string\",\n  \"googleMetaDescription\": \"string\",\n  \"chapters\": [\n    {\n      \"title\": \"string\",\n      \"prompt\": \"string\",\n      \"image\": {\n        \"imagePrompt\": \"string\",\n        \"fileName\": \"string\",\n        \"caption\": \"string\",\n        \"altText\": \"string\"\n      }\n    }\n  ],\n  \"conclusion\": \"string\",\n  \"image\": {\n    \"imagePrompt\": \"string\",\n    \"fileName\": \"string\",\n    \"caption\": \"string\",\n    \"altText\": \"string\"\n  },\n  \"cta\": \"string\",\n  \"ctaUrl\": \"string\",\n  \"companyOffering\": \"string\"\n}\n```",
+        "hasOutputParser": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        -1376,
+        880
+      ],
+      "id": "9024a063-136e-4887-bbec-a526fa8e19e4",
+      "name": "Blog Planner",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f85e6d76-179d-4fa8-ac9b-d0ae849c2d83",
+              "leftValue": "{{ $json.output }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1024,
+        880
+      ],
+      "id": "ebad3d82-0996-4575-8463-45b0be9ee204",
+      "name": "Check empty output"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "deb6621e-982a-4e20-a1c1-1140be02cad3",
+              "name": "Website",
+              "value": "={{ $json.Website }}",
+              "type": "string"
+            },
+            {
+              "id": "fdd24a9b-649b-4088-b085-da0be99f3d86",
+              "name": "Seed keyword",
+              "value": "={{ $json.Seed_keyword }}",
+              "type": "string"
+            },
+            {
+              "id": "2b0b01e1-8a4b-4cf4-8327-bc6e0ca30ef8",
+              "name": "Target audience",
+              "value": "={{ $json.Target_audience }}",
+              "type": "string"
+            },
+            {
+              "id": "0dafb0ac-5735-4243-84cc-85e787697892",
+              "name": "Max word count",
+              "value": "={{ $json.Word_Count }}",
+              "type": "number"
+            },
+            {
+              "id": "3bab3dcd-e18d-4b22-9c86-a8e9b60ea5c3",
+              "name": "Number of chapters",
+              "value": "={{ $json.Chapters }}",
+              "type": "number"
+            },
+            {
+              "id": "191105bb-4f7e-4b4f-bab7-95fa1f858c43",
+              "name": "Introduction length",
+              "value": "={{ $json.Introduction_length }}",
+              "type": "number"
+            },
+            {
+              "id": "d1368f97-9249-4bb6-9c5c-f3185b7ef9eb",
+              "name": "Conclusion length",
+              "value": "={{ $json.conclusion_length }}",
+              "type": "number"
+            },
+            {
+              "id": "9579a7f2-1a4e-45b7-8cd7-ef249073798d",
+              "name": "style",
+              "value": "={{ $json.Style }}",
+              "type": "string"
+            },
+            {
+              "id": "1575eee8-6b01-4d0f-8304-68d4d541f0f7",
+              "name": "Category ID",
+              "value": "={{ $json.Category_ID }}",
+              "type": "number"
+            },
+            {
+              "id": "ae45f0c3-1ed6-4901-bf50-359ea3da33a9",
+              "name": "CTA",
+              "value": "={{ $json.CTA }}",
+              "type": "string"
+            },
+            {
+              "id": "c71d3ccd-369d-4c50-8f57-1cb693af14be",
+              "name": "CTA URL",
+              "value": "={{ $json.CTA_URL }}",
+              "type": "string"
+            },
+            {
+              "id": "f6e4ce2b-6d29-4ca8-9b91-6236701d71b5",
+              "name": "Company Offering",
+              "value": "={{ $json.Company_offering }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1824,
+        1024
+      ],
+      "id": "0493a601-16a4-4cb7-893b-fbd02d78cbc4",
+      "name": "Settings"
+    },
+    {
+      "parameters": {
+        "keep": "lastItems"
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -2304,
+        1088
+      ],
+      "id": "6436ae02-ef2f-45d1-8489-0333d59eba74",
+      "name": "Limit to the last row1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -2080,
+        1040
+      ],
+      "id": "d9b8658e-e98b-4a32-8f8e-5e2ca8c0eb1d",
+      "name": "Loop Over Items3"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "run-now",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -3056,
+        1088
+      ],
+      "id": "a2927fdc-62e5-407a-938b-ac5dc4e62876",
+      "name": "Webhook (Run Now)",
+      "webhookId": "42ac64d5-5a11-46fa-961e-c3af2ab6de3a"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "freq-web",
+              "name": "frequency",
+              "value": "={{ $json.body.frequency || 1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "82c9b3dc-c0f4-4517-ac8e-24ebcebf25b9",
+      "name": "Set Freq (Webhook)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2832,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            },
+            {
+              "triggerAtHour": 14
+            },
+            {
+              "triggerAtHour": 19
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -3056,
+        880
+      ],
+      "id": "f86f98a6-8a8a-4efd-823f-9820d956634b",
+      "name": "Schedule Trigger (3x Daily)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "freq-sch",
+              "name": "frequency",
+              "value": 3,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ff692b42-5f69-4883-8bae-e796338088eb",
+      "name": "Set Freq (Schedule)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2832,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "freq-man",
+              "name": "frequency",
+              "value": 3,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fbe902a6-7987-4797-af25-03be6dd91423",
+      "name": "Set Freq (Manual)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2832,
+        1280
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1H1u52fY6If0r4YKzZ32k_rZoQ1lAXveyaZj4VfC2hmw/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1H1u52fY6If0r4YKzZ32k_rZoQ1lAXveyaZj4VfC2hmw/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -2560,
+        1088
+      ],
+      "id": "c0a78b00-db7b-4eb2-b1ed-076dda033917",
+      "name": "Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "P5FS0ZMNZ8ERr55U",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Check empty output": {
+      "main": [
+        [
+          {
+            "node": "Get output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get output": {
+      "main": [
+        [
+          {
+            "node": "Split out chapters",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Generate featured image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split out chapters": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Get title chapter and content",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write chapter text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write chapter text": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get title chapter and content": {
+      "main": [
+        [
+          {
+            "node": "Merge chapters title and text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge chapters title and text": {
+      "main": [
+        [
+          {
+            "node": "Combine into article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine into article": {
+      "main": [
+        [
+          {
+            "node": "Final article in Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final article in Markdown": {
+      "main": [
+        [
+          {
+            "node": "Markdown to HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Markdown to HTML": {
+      "main": [
+        [
+          {
+            "node": "FInal article in HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FInal article in HTML": {
+      "main": [
+        [
+          {
+            "node": "Post on Wordpress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post on Wordpress": {
+      "main": [
+        [
+          {
+            "node": "Add featured image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Merge chapters title and text",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Generate chapter image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate chapter image": {
+      "main": [
+        [
+          {
+            "node": "Upload chapter images",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload chapter images": {
+      "main": [
+        [
+          {
+            "node": "Update image meta data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update image meta data": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate featured image": {
+      "main": [
+        [
+          {
+            "node": "Add featured image",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Add featured image": {
+      "main": [
+        [
+          {
+            "node": "Upload featured image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload featured image": {
+      "main": [
+        [
+          {
+            "node": "Update featured image meta data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update featured image meta data": {
+      "main": [
+        [
+          {
+            "node": "Set featured image for post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set featured image for post": {
+      "main": [
+        [
+          {
+            "node": "Set excerpt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check inputs": {
+      "main": [
+        [
+          {
+            "node": "Blog Planner",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get post sitemap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Blog Planner": {
+      "main": [
+        [
+          {
+            "node": "Check empty output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get post sitemap": {
+      "main": [
+        [
+          {
+            "node": "Get XML file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get XML file": {
+      "main": [
+        [
+          {
+            "node": "Split out links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split out links": {
+      "main": [
+        [
+          {
+            "node": "Limit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit1": {
+      "main": [
+        [
+          {
+            "node": "Aggregate internal links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate internal links": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Blog Planner",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write chapter text",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Blog Planner",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write chapter text",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Check inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit to the last row1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items3": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook (Run Now)": {
+      "main": [
+        [
+          {
+            "node": "Set Freq (Webhook)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Freq (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger (3x Daily)": {
+      "main": [
+        [
+          {
+            "node": "Set Freq (Schedule)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Freq (Schedule)": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Freq (Manual)": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets1": {
+      "main": [
+        [
+          {
+            "node": "Limit to the last row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "7030299c-636c-4705-a59b-892db01a784b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8d9c5064c5ca4f18bf73c347eac62bebda0559549ae61fef67701c4ae51714b9"
+  },
+  "id": "uaYv1wZFWWF-SB1cFzEUh",
+  "tags": []
+}

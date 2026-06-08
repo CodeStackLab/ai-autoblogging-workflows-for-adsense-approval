@@ -1,0 +1,1642 @@
+﻿{
+    "updatedAt":  "2026-04-24T16:35:15.561Z",
+    "createdAt":  "2026-04-18T14:38:26.309Z",
+    "id":  "9KEpJyOEQCMYgosb",
+    "name":  "Project \"BizBuySell Autoblog - Airtable + AI + WordPress (FIXED)\" for buyer Maco is valid from 23 April 2026 to 23 April 2027.",
+    "description":  "fixing",
+    "active":  true,
+    "isArchived":  false,
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "jsCode":  "return [{\n  json: {\n    success: true,\n    message: \u0027⏭️ No pending keywords found. All articles published!\u0027,\n    timestamp: new Date().toISOString()\n  }\n}];"
+                                     },
+                      "id":  "f66e852b-f7dc-436c-8def-5448703810f6",
+                      "name":  "Code - No Keywords Left",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       144,
+                                       1776
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const postData = $(\u0027WordPress - Publish Post\u0027).first().json;\nconst articleData = $(\u0027Code - Inject Images into Article\u0027).first().json;\n\nreturn [{\n  json: {\n    success: true,\n    message: \u0027✅ Article published successfully!\u0027,\n    post_id: postData.id,\n    post_url: postData.link,\n    title: articleData.title,\n    keyword: articleData.keyword,\n    category_id: articleData.category_id,\n    published_at: new Date().toISOString()\n  }\n}];"
+                                     },
+                      "id":  "86a870e3-f1f3-4019-bd4e-2e7a84b75ca3",
+                      "name":  "Code - Success Log",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       4176,
+                                       1072
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "authentication":  "airtableOAuth2Api",
+                                         "operation":  "update",
+                                         "base":  {
+                                                      "__rl":  true,
+                                                      "mode":  "id",
+                                                      "value":  "appayEnWMPzHMiBfy"
+                                                  },
+                                         "table":  {
+                                                       "__rl":  true,
+                                                       "mode":  "id",
+                                                       "value":  "tblDErEW01KkdlqpY"
+                                                   },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "status":  "Published",
+                                                                       "published_url":  "={{ $(\u0027WordPress - Publish Post\u0027).first().json.link }}",
+                                                                       "published_at":  "={{ new Date().toISOString() }}",
+                                                                       "keyword":  "={{ $(\u0027Code - Parse Article\u0027).first().json.keyword }}"
+                                                                   },
+                                                         "matchingColumns":  [
+                                                                                 "keyword"
+                                                                             ],
+                                                         "schema":  [
+
+                                                                    ]
+                                                     },
+                                         "options":  {
+                                                         "typecast":  true
+                                                     }
+                                     },
+                      "id":  "eaf9e0ab-1209-471a-88ab-f6c919a0ad95",
+                      "name":  "Airtable - Mark Published",
+                      "type":  "n8n-nodes-base.airtable",
+                      "typeVersion":  2,
+                      "position":  [
+                                       3952,
+                                       1072
+                                   ],
+                      "credentials":  {
+                                          "airtableOAuth2Api":  {
+                                                                    "id":  "XzhXgfDFNijBbZjL",
+                                                                    "name":  "Airtable account"
+                                                                }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://bizbuysell.blog/wp-json/wp/v2/posts",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "Authorization",
+                                                                                         "value":  "Basic bWFjb252YWxsZXk6M2pjOSBRVkxYIE5aRDggT0pZOSBvNEM2IHJPbXk="
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={\n  \"title\": {{ JSON.stringify($json.title) }},\n  \"content\": {{ JSON.stringify($json.content) }},\n  \"excerpt\": {{ JSON.stringify($json.meta_description) }},\n  \"slug\": {{ JSON.stringify($json.slug) }},\n  \"status\": \"publish\",\n  \"categories\": [{{ $json.category_id }}],\n  \"featured_media\": {{ $json.featured_image_id || 0 }},\n  \"meta\": {\n    \"_yoast_wpseo_metadesc\": {{ JSON.stringify($json.meta_description) }},\n    \"_yoast_wpseo_focuskw\": {{ JSON.stringify($json.keyword) }}\n  }\n}",
+                                         "options":  {
+                                                         "response":  {
+                                                                          "response":  {
+                                                                                           "responseFormat":  "json"
+                                                                                       }
+                                                                      }
+                                                     }
+                                     },
+                      "id":  "8bdc5011-acfb-4676-af9e-2cba181ddd8c",
+                      "name":  "WordPress - Publish Post",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       3728,
+                                       1072
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const wpUploads = $input.all();\nconst preparedImages = $(\u0027Code - Prepare Images\u0027).all();\nconst articleData = $(\u0027Code - Parse Article\u0027).first().json;\n\nlet content = articleData.content || \u0027\u0027;\nlet featuredImageId = null;\n\nconst logoUrl = \u0027http://bizbuysell.blog/wp-content/uploads/2026/04/ChatGPT-Image-Apr-17-2026-11_26_11-PM-1.png\u0027;\n\nfor (let i = 0; i \u003c wpUploads.length; i++) {\n  const wpItem = wpUploads[i].json;\n  const prepItem = preparedImages[i] ? preparedImages[i].json : {};\n  \n  const idx = prepItem.imageIndex !== undefined ? prepItem.imageIndex : i;\n  const sourceUrl = wpItem.source_url || wpItem.guid?.rendered || \u0027\u0027;\n  const mediaId = wpItem.id;\n  const altText = prepItem.altText || articleData.keyword || \u0027Image\u0027;\n\n  if (idx === 0) {\n    featuredImageId = mediaId;\n    // DO NOT inject featured image into the post body!\n    const placeholder = `[IMAGE_1]`;\n    content = content.replace(placeholder, \u0027\u0027);\n    continue;\n  }\n\n  const placeholder = `[IMAGE_${idx + 1}]`;\n  if (content.includes(placeholder)) {\n    const imgHtml = `\n\u003cfigure class=\"wp-block-image size-large aligncenter\" style=\"position: relative; display: inline-block;\"\u003e\n  \u003cimg src=\"${sourceUrl}\" alt=\"${altText}\" class=\"wp-image-${mediaId}\" loading=\"lazy\" style=\"display: block; width: 100%; height: auto;\" /\u003e\n  \u003cimg src=\"${logoUrl}\" alt=\"BizBuySell Logo\" style=\"position: absolute; bottom: 20px; right: 20px; width: 150px; height: auto; opacity: 0.9; pointer-events: none; z-index: 10;\" /\u003e\n\u003c/figure\u003e`;\n    content = content.replace(placeholder, imgHtml);\n  }\n}\n\n// Clean up any remaining unreplaced placeholders\ncontent = content.replace(/\\[IMAGE_\\d+\\]/g, \u0027\u0027);\n\nreturn [{\n  json: {\n    title: articleData.title,\n    content: content,\n    meta_description: articleData.meta_description,\n    slug: articleData.slug,\n    category_id: articleData.category_id,\n    keyword: articleData.keyword,\n    featured_image_id: featuredImageId,\n    record_id: articleData.record_id\n  }\n}];"
+                                     },
+                      "id":  "9b2320ea-4353-40b3-b702-2a69dc5133fd",
+                      "name":  "Code - Inject Images into Article",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       3504,
+                                       1072
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://bizbuysell.blog/wp-json/wp/v2/media",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "Authorization",
+                                                                                         "value":  "Basic bWFjb252YWxsZXk6M2pjOSBRVkxYIE5aRDggT0pZOSBvNEM2IHJPbXk="
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Content-Disposition",
+                                                                                         "value":  "={{ \u0027attachment; filename=\"\u0027 + ($json.fileName || \u0027image.png\u0027).replace(/\\.[^.]*$/, \u0027\u0027).replace(/\\s+/g, \u0027_\u0027) + \u0027.webp\"\u0027 }}"
+                                                                                     },
+                                                                                     {
+                                                                                         "name":  "Content-Type",
+                                                                                         "value":  "image/webp"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "sendBody":  true,
+                                         "contentType":  "binaryData",
+                                         "inputDataFieldName":  "data",
+                                         "options":  {
+                                                         "response":  {
+                                                                          "response":  {
+                                                                                           "responseFormat":  "json"
+                                                                                       }
+                                                                      }
+                                                     }
+                                     },
+                      "id":  "180e4120-a462-4343-b997-8156a5e2c91e",
+                      "name":  "WordPress - Upload Images",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       3280,
+                                       1072
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const articleData = $(\u0027Code - Parse Article\u0027).first().json;\nconst imageNodeNames = [\n  \u0027Runware - Featured Image\u0027,\n  \u0027Runware - Inline Image 1\u0027,\n  \u0027Runware - Inline Image 2\u0027,\n  \u0027Runware - Inline Image 3\u0027,\n  \u0027Runware - Inline Image 4\u0027,\n  \u0027Runware - Inline Image 5\u0027\n];\n\nconst output = [];\nconst errors = [];\nconst keyword = (articleData.keyword || \u0027article\u0027).toLowerCase().replace(/\\s+/g, \u0027-\u0027).replace(/[^a-z0-9-]/g, \u0027\u0027);\n\nfor (let index = 0; index \u003c imageNodeNames.length; index++) {\n  const nodeName = imageNodeNames[index];\n  try {\n    const nodeAll = $(nodeName).all();\n    if (!nodeAll || nodeAll.length === 0) {\n       errors.push(`${nodeName}: No output from node`);\n       continue;\n    }\n    const nodeOutput = nodeAll[0];\n    if (nodeOutput \u0026\u0026 nodeOutput.json \u0026\u0026 nodeOutput.json.url) {\n      const pos = index === 0 ? \u0027featured\u0027 : `inline-${index}`;\n      const fileName = `${keyword}-${pos}.png`;\n      output.push({\n        json: {\n          url: nodeOutput.json.url,\n          imageIndex: index,\n          position: pos,\n          fileName: fileName,\n          altText: index === 0 ? articleData.title : `${articleData.keyword} - section ${index}`,\n          keyword: articleData.keyword,\n          record_id: articleData.record_id\n        }\n      });\n    } else {\n       const reason = nodeOutput.json?.error || \u0027Missing URL\u0027;\n       errors.push(`${nodeName}: ${reason}`);\n    }\n  } catch(e) {\n    errors.push(`${nodeName} Access Error: ${e.message}`);\n  }\n}\n\nif (output.length === 0) {\n  throw new Error(\u0027No images were generated successfully. Summary: \u0027 + errors.join(\u0027 | \u0027));\n}\nreturn output;"
+                                     },
+                      "id":  "306383e1-a3ae-4b7e-a515-0961008e728d",
+                      "name":  "Code - Prepare Images",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       2608,
+                                       1072
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "numberInputs":  6
+                                     },
+                      "id":  "c9ecee46-e86c-4a80-9699-5a8f8a35aa5a",
+                      "name":  "Merge - Wait For All Images",
+                      "type":  "n8n-nodes-base.merge",
+                      "typeVersion":  3,
+                      "position":  [
+                                       2384,
+                                       1008
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const generateUUID = () =\u003e {\n    return \u0027xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\u0027.replace(/[xy]/g, function(c) {\n        var r = Math.random() * 16 | 0, v = c == \u0027x\u0027 ? r : (r \u0026 0x3 | 0x8);\n        return v.toString(16);\n    });\n};\n\nlet finalQuery = \u0027business\u0027;\ntry {\n  const prompts = $(\u0027Code - Parse Article\u0027).first().json.image_prompts || [];\n  const query = prompts[5] || \u0027business\u0027;\n\n  finalQuery = (!query || query === \u0027Empty\u0027 || query === \u0027\u0027) ? \u0027professional business office\u0027 : query;\n\n  const prompt = \"Concept: \" + finalQuery + \". Professional corporate photography. Sharp focus on objects, documents, laptops, and data analysis charts clearly organized in the foreground. Very shallow depth of field, bokeh. NO HUMANS, or if present, extremely blurred and out-of-focus anonymous figures in the distant background. Cinematic lighting, 8k resolution, highly detailed realistic business setting.\";\n\n  const resp = await this.helpers.httpRequest({\n    method: \u0027POST\u0027,\n    url: \u0027https://api.runware.ai/v1\u0027,\n    headers: {\n      \u0027Content-Type\u0027: \u0027application/json\u0027,\n      \u0027Authorization\u0027: \u0027Bearer Qt01bELvTVEdqSQ96yUplSM4TFDeMAxw\u0027\n      },\n    body: JSON.stringify([{\n      taskUUID: generateUUID(),\n      taskType: \u0027imageInference\u0027,\n      positivePrompt: prompt,\n      negativePrompt: \"humans, people, persons, faces, clear human figures, text, watermark, ugly, deformed faces, bad anatomy, visible faces, clear faces, focused humans, eye glitches, low resolution, cartoon, illustration, messy\",\n      model: \u0027civitai:101055@128078\u0027,\n      width: 1216,\n      height: 640,\n      outputType: [\u0027URL\u0027],\n      outputFormat: \u0027PNG\u0027,\n      numberResults: 1\n    }])\n  });\n\n  if (!resp || !resp.data || !resp.data[0] || !resp.data[0].imageURL) {\n    throw new Error(\u0027Runware API failed: \u0027 + JSON.stringify(resp));\n  }\n  const imgUrl = resp.data[0].imageURL;\n\n  return [{\n      json: { url: imgUrl, query: finalQuery }\n  }];\n} catch (e) {\n  return [{ json: { url: \u0027\u0027, query: finalQuery, error: e.message } }];\n}"
+                                     },
+                      "id":  "bae04981-aff3-446d-9d68-fc51a3fef7ac",
+                      "name":  "Runware - Inline Image 5",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       2160,
+                                       1552
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const generateUUID = () =\u003e {\n    return \u0027xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\u0027.replace(/[xy]/g, function(c) {\n        var r = Math.random() * 16 | 0, v = c == \u0027x\u0027 ? r : (r \u0026 0x3 | 0x8);\n        return v.toString(16);\n    });\n};\n\nlet finalQuery = \u0027business\u0027;\ntry {\n  const prompts = $(\u0027Code - Parse Article\u0027).first().json.image_prompts || [];\n  const query = prompts[4] || \u0027business\u0027;\n\n  finalQuery = (!query || query === \u0027Empty\u0027 || query === \u0027\u0027) ? \u0027professional business office\u0027 : query;\n\n  const prompt = \"Concept: \" + finalQuery + \". Professional corporate photography. Sharp focus on objects, documents, laptops, and data analysis charts clearly organized in the foreground. Very shallow depth of field, bokeh. NO HUMANS, or if present, extremely blurred and out-of-focus anonymous figures in the distant background. Cinematic lighting, 8k resolution, highly detailed realistic business setting.\";\n\n  const resp = await this.helpers.httpRequest({\n    method: \u0027POST\u0027,\n    url: \u0027https://api.runware.ai/v1\u0027,\n    headers: {\n      \u0027Content-Type\u0027: \u0027application/json\u0027,\n      \u0027Authorization\u0027: \u0027Bearer Qt01bELvTVEdqSQ96yUplSM4TFDeMAxw\u0027\n      },\n    body: JSON.stringify([{\n      taskUUID: generateUUID(),\n      taskType: \u0027imageInference\u0027,\n      positivePrompt: prompt,\n      negativePrompt: \"humans, people, persons, faces, clear human figures, text, watermark, ugly, deformed faces, bad anatomy, visible faces, clear faces, focused humans, eye glitches, low resolution, cartoon, illustration, messy\",\n      model: \u0027civitai:101055@128078\u0027,\n      width: 1216,\n      height: 640,\n      outputType: [\u0027URL\u0027],\n      outputFormat: \u0027PNG\u0027,\n      numberResults: 1\n    }])\n  });\n\n  if (!resp || !resp.data || !resp.data[0] || !resp.data[0].imageURL) {\n    throw new Error(\u0027Runware API failed: \u0027 + JSON.stringify(resp));\n  }\n  const imgUrl = resp.data[0].imageURL;\n\n  return [{\n      json: { url: imgUrl, query: finalQuery }\n  }];\n} catch (e) {\n  return [{ json: { url: \u0027\u0027, query: finalQuery, error: e.message } }];\n}"
+                                     },
+                      "id":  "aa8a7a1c-c229-4694-a4ea-ed807f10f159",
+                      "name":  "Runware - Inline Image 4",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       2160,
+                                       1360
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const generateUUID = () =\u003e {\n    return \u0027xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\u0027.replace(/[xy]/g, function(c) {\n        var r = Math.random() * 16 | 0, v = c == \u0027x\u0027 ? r : (r \u0026 0x3 | 0x8);\n        return v.toString(16);\n    });\n};\n\nlet finalQuery = \u0027business\u0027;\ntry {\n  const prompts = $(\u0027Code - Parse Article\u0027).first().json.image_prompts || [];\n  const query = prompts[3] || \u0027business\u0027;\n\n  finalQuery = (!query || query === \u0027Empty\u0027 || query === \u0027\u0027) ? \u0027professional business office\u0027 : query;\n\n  const prompt = \"Concept: \" + finalQuery + \". Professional corporate photography. Sharp focus on objects, documents, laptops, and data analysis charts clearly organized in the foreground. Very shallow depth of field, bokeh. NO HUMANS, or if present, extremely blurred and out-of-focus anonymous figures in the distant background. Cinematic lighting, 8k resolution, highly detailed realistic business setting.\";\n\n  const resp = await this.helpers.httpRequest({\n    method: \u0027POST\u0027,\n    url: \u0027https://api.runware.ai/v1\u0027,\n    headers: {\n      \u0027Content-Type\u0027: \u0027application/json\u0027,\n      \u0027Authorization\u0027: \u0027Bearer Qt01bELvTVEdqSQ96yUplSM4TFDeMAxw\u0027\n      },\n    body: JSON.stringify([{\n      taskUUID: generateUUID(),\n      taskType: \u0027imageInference\u0027,\n      positivePrompt: prompt,\n      negativePrompt: \"humans, people, persons, faces, clear human figures, text, watermark, ugly, deformed faces, bad anatomy, visible faces, clear faces, focused humans, eye glitches, low resolution, cartoon, illustration, messy\",\n      model: \u0027civitai:101055@128078\u0027,\n      width: 1216,\n      height: 640,\n      outputType: [\u0027URL\u0027],\n      outputFormat: \u0027PNG\u0027,\n      numberResults: 1\n    }])\n  });\n\n  if (!resp || !resp.data || !resp.data[0] || !resp.data[0].imageURL) {\n    throw new Error(\u0027Runware API failed: \u0027 + JSON.stringify(resp));\n  }\n  const imgUrl = resp.data[0].imageURL;\n\n  return [{\n      json: { url: imgUrl, query: finalQuery }\n  }];\n} catch (e) {\n  return [{ json: { url: \u0027\u0027, query: finalQuery, error: e.message } }];\n}"
+                                     },
+                      "id":  "bf847c70-ef5d-4035-8084-dfa6454d268a",
+                      "name":  "Runware - Inline Image 3",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       2160,
+                                       1168
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const generateUUID = () =\u003e {\n    return \u0027xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\u0027.replace(/[xy]/g, function(c) {\n        var r = Math.random() * 16 | 0, v = c == \u0027x\u0027 ? r : (r \u0026 0x3 | 0x8);\n        return v.toString(16);\n    });\n};\n\nlet finalQuery = \u0027business\u0027;\ntry {\n  const prompts = $(\u0027Code - Parse Article\u0027).first().json.image_prompts || [];\n  const query = prompts[2] || \u0027business\u0027;\n\n  finalQuery = (!query || query === \u0027Empty\u0027 || query === \u0027\u0027) ? \u0027professional business office\u0027 : query;\n\n  const prompt = \"Concept: \" + finalQuery + \". Professional corporate photography. Sharp focus on objects, documents, laptops, and data analysis charts clearly organized in the foreground. Very shallow depth of field, bokeh. NO HUMANS, or if present, extremely blurred and out-of-focus anonymous figures in the distant background. Cinematic lighting, 8k resolution, highly detailed realistic business setting.\";\n\n  const resp = await this.helpers.httpRequest({\n    method: \u0027POST\u0027,\n    url: \u0027https://api.runware.ai/v1\u0027,\n    headers: {\n      \u0027Content-Type\u0027: \u0027application/json\u0027,\n      \u0027Authorization\u0027: \u0027Bearer Qt01bELvTVEdqSQ96yUplSM4TFDeMAxw\u0027\n      },\n    body: JSON.stringify([{\n      taskUUID: generateUUID(),\n      taskType: \u0027imageInference\u0027,\n      positivePrompt: prompt,\n      negativePrompt: \"humans, people, persons, faces, clear human figures, text, watermark, ugly, deformed faces, bad anatomy, visible faces, clear faces, focused humans, eye glitches, low resolution, cartoon, illustration, messy\",\n      model: \u0027civitai:101055@128078\u0027,\n      width: 1216,\n      height: 640,\n      outputType: [\u0027URL\u0027],\n      outputFormat: \u0027PNG\u0027,\n      numberResults: 1\n    }])\n  });\n\n  if (!resp || !resp.data || !resp.data[0] || !resp.data[0].imageURL) {\n    throw new Error(\u0027Runware API failed: \u0027 + JSON.stringify(resp));\n  }\n  const imgUrl = resp.data[0].imageURL;\n\n  return [{\n      json: { url: imgUrl, query: finalQuery }\n  }];\n} catch (e) {\n  return [{ json: { url: \u0027\u0027, query: finalQuery, error: e.message } }];\n}"
+                                     },
+                      "id":  "62626f5f-8f46-43d4-928d-1b5aa03b26a2",
+                      "name":  "Runware - Inline Image 2",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       2160,
+                                       976
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const generateUUID = () =\u003e {\n    return \u0027xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\u0027.replace(/[xy]/g, function(c) {\n        var r = Math.random() * 16 | 0, v = c == \u0027x\u0027 ? r : (r \u0026 0x3 | 0x8);\n        return v.toString(16);\n    });\n};\n\nlet finalQuery = \u0027business\u0027;\ntry {\n  const prompts = $(\u0027Code - Parse Article\u0027).first().json.image_prompts || [];\n  const query = prompts[1] || \u0027business\u0027;\n\n  finalQuery = (!query || query === \u0027Empty\u0027 || query === \u0027\u0027) ? \u0027professional business office\u0027 : query;\n\n  const prompt = \"Concept: \" + finalQuery + \". Professional corporate photography. Sharp focus on objects, documents, laptops, and data analysis charts clearly organized in the foreground. Very shallow depth of field, bokeh. NO HUMANS, or if present, extremely blurred and out-of-focus anonymous figures in the distant background. Cinematic lighting, 8k resolution, highly detailed realistic business setting.\";\n\n  const resp = await this.helpers.httpRequest({\n    method: \u0027POST\u0027,\n    url: \u0027https://api.runware.ai/v1\u0027,\n    headers: {\n      \u0027Content-Type\u0027: \u0027application/json\u0027,\n      \u0027Authorization\u0027: \u0027Bearer Qt01bELvTVEdqSQ96yUplSM4TFDeMAxw\u0027\n      },\n    body: JSON.stringify([{\n      taskUUID: generateUUID(),\n      taskType: \u0027imageInference\u0027,\n      positivePrompt: prompt,\n      negativePrompt: \"humans, people, persons, faces, clear human figures, text, watermark, ugly, deformed faces, bad anatomy, visible faces, clear faces, focused humans, eye glitches, low resolution, cartoon, illustration, messy\",\n      model: \u0027civitai:101055@128078\u0027,\n      width: 1216,\n      height: 640,\n      outputType: [\u0027URL\u0027],\n      outputFormat: \u0027PNG\u0027,\n      numberResults: 1\n    }])\n  });\n\n  if (!resp || !resp.data || !resp.data[0] || !resp.data[0].imageURL) {\n    throw new Error(\u0027Runware API failed: \u0027 + JSON.stringify(resp));\n  }\n  const imgUrl = resp.data[0].imageURL;\n\n  return [{\n      json: { url: imgUrl, query: finalQuery }\n  }];\n} catch (e) {\n  return [{ json: { url: \u0027\u0027, query: finalQuery, error: e.message } }];\n}"
+                                     },
+                      "id":  "e666d042-1d66-45fb-ac27-56ad8be4446c",
+                      "name":  "Runware - Inline Image 1",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       2160,
+                                       784
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const generateUUID = () =\u003e {\n    return \u0027xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\u0027.replace(/[xy]/g, function(c) {\n        var r = Math.random() * 16 | 0, v = c == \u0027x\u0027 ? r : (r \u0026 0x3 | 0x8);\n        return v.toString(16);\n    });\n};\n\nlet finalQuery = \u0027business\u0027;\ntry {\n  const prompts = $(\u0027Code - Parse Article\u0027).first().json.image_prompts || [];\n  const query = prompts[0] || \u0027business\u0027;\n\n  finalQuery = (!query || query === \u0027Empty\u0027 || query === \u0027\u0027) ? \u0027professional business office\u0027 : query;\n\n  const prompt = \"Concept: \" + finalQuery + \". Professional corporate photography. Sharp focus on objects, documents, laptops, and data analysis charts clearly organized in the foreground. Very shallow depth of field, bokeh. NO HUMANS, or if present, extremely blurred and out-of-focus anonymous figures in the distant background. Cinematic lighting, 8k resolution, highly detailed realistic business setting.\";\n\n  const resp = await this.helpers.httpRequest({\n    method: \u0027POST\u0027,\n    url: \u0027https://api.runware.ai/v1\u0027,\n    headers: {\n      \u0027Content-Type\u0027: \u0027application/json\u0027,\n      \u0027Authorization\u0027: \u0027Bearer Qt01bELvTVEdqSQ96yUplSM4TFDeMAxw\u0027\n      },\n    body: JSON.stringify([{\n      taskUUID: generateUUID(),\n      taskType: \u0027imageInference\u0027,\n      positivePrompt: prompt,\n      negativePrompt: \"humans, people, persons, faces, clear human figures, text, watermark, ugly, deformed faces, bad anatomy, visible faces, clear faces, focused humans, eye glitches, low resolution, cartoon, illustration, messy\",\n      model: \u0027civitai:101055@128078\u0027,\n      width: 1216,\n      height: 640,\n      outputType: [\u0027URL\u0027],\n      outputFormat: \u0027PNG\u0027,\n      numberResults: 1\n    }])\n  });\n\n  if (!resp || !resp.data || !resp.data[0] || !resp.data[0].imageURL) {\n    throw new Error(\u0027Runware API failed: \u0027 + JSON.stringify(resp));\n  }\n  const imgUrl = resp.data[0].imageURL;\n\n  return [{\n      json: { url: imgUrl, query: finalQuery }\n  }];\n} catch (e) {\n  return [{ json: { url: \u0027\u0027, query: finalQuery, error: e.message } }];\n}"
+                                     },
+                      "id":  "1cf3967e-8012-4023-ac18-eb0a2d64d38f",
+                      "name":  "Runware - Featured Image",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       2160,
+                                       592
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const inputJson = $input.first().json;\n\n// Check Mistral first, then Gemini, then fallback\nlet raw = \u0027\u0027;\nif (inputJson.choices \u0026\u0026 inputJson.choices[0] \u0026\u0026 inputJson.choices[0].message) {\n    raw = inputJson.choices[0].message.content; // Mistral\n} else if (inputJson.candidates \u0026\u0026 inputJson.candidates[0] \u0026\u0026 inputJson.candidates[0].content) {\n    raw = inputJson.candidates[0].content.parts[0].text; // Gemini\n} else {\n    raw = inputJson.message?.content || JSON.stringify(inputJson);\n}\n\nlet clean = raw.replace(/```json/g, \u0027\u0027).replace(/```/g, \u0027\u0027).trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(clean);\n} catch(e) {\n  const match = clean.match(/\\{[\\s\\S]*\\}/);\n  if (match) parsed = JSON.parse(match[0]);\n  else throw new Error(\u0027No JSON found in AI response\u0027);\n}\n\nconst keywordData = $(\"Code - Select Keyword\").first().json;\n\nconst title = parsed.title || \u0027Untitled Article\u0027;\nconst slug = parsed.slug || title.toLowerCase().replace(/[^a-z0-9]+/g, \u0027-\u0027).replace(/^-|-$/g, \u0027\u0027);\n\n// Aggressively clean up content\nlet finalContent = parsed.content || \u0027\u0027;\n\n// 1. Remove ANY \u003ch1\u003e tags from the content (the WordPress theme already outputs the H1 title)\nfinalContent = finalContent.replace(/\u003ch1[^\u003e]*\u003e.*?\u003c\\/h1\u003e/gi, \u0027\u0027);\n\n// 2. Remove the article title if it was output as plain text at the very top\n// Escape title for regex\nconst escapedTitle = title.replace(/[.*+?^${}()|[\\]\\\\]/g, \u0027\\\\$\u0026\u0027);\nconst titleRegex = new RegExp(`^\\\\s*${escapedTitle}\\\\s*(?:\u003cbr\\\\s*\\\\/?\u003e\\\\s*)*`, \u0027i\u0027);\nfinalContent = finalContent.replace(titleRegex, \u0027\u0027);\n\n// 3. Remove [IMAGE_1] if it appears at the very beginning of the content\n// because the theme automatically displays the featured image at the top\nfinalContent = finalContent.replace(/^(\\s*\u003cbr\\s*\\/?\u003e\\s*)*\\[IMAGE_1\\](\\s*\u003cbr\\s*\\/?\u003e\\s*)*/i, \u0027\u0027);\n\n// Just in case, clean up empty article tags\nfinalContent = finalContent.replace(/^\\s*\u003carticle[^\u003e]*\u003e\\s*/i, \u0027\u0027);\nfinalContent = finalContent.replace(/\\s*\u003c\\/article\u003e\\s*$/i, \u0027\u0027);\n\nreturn [{\n  json: {\n    title: title,\n    meta_description: parsed.meta_description || \u0027\u0027,\n    slug: slug,\n    content: finalContent.trim(),\n    image_prompts: parsed.image_prompts || [],\n    category_id: parseInt(keywordData.category_id) || 1,\n    category_name: keywordData.category_name || \u0027\u0027,\n    keyword: keywordData.keyword || \u0027\u0027,\n    record_id: keywordData.record_id || \u0027\u0027\n  }\n}];"
+                                     },
+                      "id":  "061287da-3392-4ec5-a96e-64af505efb43",
+                      "name":  "Code - Parse Article",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1936,
+                                       1072
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const GEMINI_KEY = \"AIzaSyCLjOGHPkYXwQX1z7h-o4SWyQa-KSVTqto\";\n\nconst keyword = $json.fields?.keyword || $json.keyword || \"Business\";\nconst category_name = $json.fields?.category_name || $json.category_name || \"General\";\n\nconst promptText = `\nYou are a World-Class Business Journalist and Senior SEO Strategist. \nYour goal is to write a 100% human-original, copyright-free, and ultra-professional article that ranks #1 on Google.\n\nKeyword: ${keyword}\nCategory: ${category_name}\n\nCONTENT PHILOSOPHY (E-E-A-T):\n- Experience: Write as if you have personally brokered hundreds of business deals.\n- Expertise: Use high-level business terminology correctly (e.g., EBITDA, due diligence, asset purchase vs stock purchase).\n- Authoritativeness: Provide definitive answers, not generic \"it depends\" fluff.\n- Trustworthiness: Cite real-world facts and include a mandatory FAQ section for user trust.\n\nCRITICAL RULES FOR HUMAN-LIKE WRITING:\n- NO AI FLUFF: Avoid words like \"unleash,\" \"delve,\" \"unlock,\" \"in the ever-evolving landscape,\" \"tapestry,\" or \"comprehensive guide.\"\n- HUMAN FLOW: Vary sentence length. Use some short, punchy sentences and some longer, explanatory ones. \n- ORIGINALITY: Provide unique insights, not just a summary of what\u0027s already online. Content must be 100% copyright-free and original.\n\nSTRUCTURAL REQUIREMENTS:\n- NO \u003ch1\u003e: The CMS handles the title. Start directly with the content.\n- INTRO: Start with a captivating hook that addresses a specific pain point related to ${keyword}.\n- SUBHEADERS: Use clear, keyword-rich H2 and H3 tags.\n- CALLOUT BOXES: Use \u003cblockquote\u003e for \"Expert Insights\" or \"Market Alerts.\"\n- FORMATTING: Use bold text for key terms, bulleted lists for steps, and tables for data comparison if relevant.\n- FAQ SECTION: Include 5+ detailed FAQs with long-tail keywords as questions.\n- KEY TAKEAWAYS: A summarized list at the end.\n- WORD COUNT: 1800 - 2500 words of deep-dive, high-value content.\n\nLINKING \u0026 SEO:\n- Naturally weave the primary keyword ${keyword} into the first 100 words and 4-6 times throughout.\n- 3+ OUTBOUND LINKS: Only to massive authority sites (e.g., Bloomberg, SBA.gov, SEC.gov, Investopedia).\n\nIMAGE PLACEMENT:\n- [IMAGE_1] after intro. [IMAGE_2] mid-article. [IMAGE_3] before FAQs.\n\nOUTPUT FORMAT — EXACTLY this JSON:\n{\n  \"title\": \"Professional, LONG-TAIL Click-Worthy SEO Title with keyword (60-70 chars)\",\n  \"meta_description\": \"High-CTR 155-char meta description with keyword\",\n  \"slug\": \"professional-clean-long-tail-url-slug\",\n  \"content\": \"\u003carticle\u003e...Advanced HTML content...\u003c/article\u003e\",\n  \"image_prompts\": [\n    \"Featured image prompt: Realistic, professional business photography. No people. High-end lighting.\",\n    \"Inline 1: Specific objects related to ${keyword}. Cinematic style.\",\n    \"Inline 2: Professional financial/business setting. Ultra HD.\",\n    \"Empty\", \"Empty\", \"Empty\"\n  ]\n}\n`;\n\nconst models = [\"gemini-2.5-flash\", \"gemini-3-flash-preview\", \"gemini-flash-latest\"];\nlet response;\nlet lastError;\n\nfor (const model of models) {\n    const options = {\n        method: \"POST\",\n        url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,\n        headers: { \"Content-Type\": \"application/json\" },\n        body: {\n            contents: [{ parts: [{ text: promptText.trim() }] }],\n            generationConfig: { response_mime_type: \"application/json\" }\n        },\n        json: true\n    };\n    \n    for (let i = 0; i \u003c 3; i++) {\n        try {\n            response = await this.helpers.httpRequest(options);\n            break;\n        } catch (error) {\n            lastError = error;\n            const errorMsg = String(error.message);\n            if (errorMsg.includes(\"429\")) {\n                await new Promise(r =\u003e setTimeout(r, 60000));\n                continue;\n            }\n            break; \n        }\n    }\n    if (response) break;\n}\n\nif (!response) throw new Error(\"Gemini API Error: \" + (lastError?.message || \"Unknown\"));\nreturn [{ json: response }];\n"
+                                     },
+                      "id":  "551cd088-56fc-4487-8d35-3fd5af70ecae",
+                      "name":  "Gemini - Generate Article",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1712,
+                                       1072
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const input = $json;\n\nlet keyword = input.fields?.keyword || input.keyword || input.fields?.Keyword || input.Keyword || \"\";\nlet category_name = input.fields?.category_name || input.category_name || input.fields?.Category || input.Category || \"\";\nlet category_id = input.fields?.category_id || input.category_id || input.fields?.CategoryID || input.CategoryID || \"\";\nlet record_id = input.id || \"\";\n\n// Handle Gemini response (has candidates[])\nif (input.candidates) {\n  const ai = input.candidates[0]?.content?.parts[0]?.text || \"{}\";\n  try {\n    const parsed = JSON.parse(ai.replace(/```json/g, \"\").replace(/```/g, \"\").trim());\n    keyword = parsed.keyword || keyword;\n    category_name = parsed.category_name || category_name;\n    category_id = parsed.category_id || category_id;\n  } catch(e) {\n    keyword = ai;\n  }\n}\n\nif (!keyword) throw new Error(\"No keyword found in data: \" + JSON.stringify(input).substring(0, 200));\n\nreturn [{\n  json: { keyword, category_name, category_id, record_id }\n}];"
+                                     },
+                      "id":  "647696c9-9836-4880-9ee0-6e3a3eb31d61",
+                      "name":  "Code - Select Keyword",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1488,
+                                       1072
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const GEMINI_KEY = \"AIzaSyCLjOGHPkYXwQX1z7h-o4SWyQa-KSVTqto\";\nconst category_id = $(\"Code - Determine Rotation\").first().json.next_category_id;\n\n// Category mapping\nconst categoryMap = {\n  40: \"Buying a Business\",\n  1: \"Entrepreneurship\", \n  42: \"SBA Loans \u0026 Financing\",\n  41: \"Selling a Business\"\n};\nconst category_name = categoryMap[category_id] || \"Business\";\n\nconst timestamp = new Date().toISOString();\nconst randomSeed = Math.floor(Math.random() * 10000);\n\nconst promptText = `\nYou are an SEO keyword researcher and business analyst.\nCategory: ${category_name} (ID: ${category_id})\nTime: ${timestamp}\nRandom seed: ${randomSeed}\n\nGenerate 1 UNIQUE, HIGHLY SPECIFIC, LONG-TAIL SEO keyword/topic for this category.\nRules:\n- MUST be a long-tail phrase (5-10 words) with high search intent.\n- Focus on professional, easy-to-rank, human-original topics.\n- Examples: \"how to buy a small manufacturing business with seller financing in 2024\", \"steps to sell an online ecommerce business for maximum valuation\".\n- Use the random seed to ensure uniqueness.\n\nOutput EXACTLY this JSON:\n{\n  \"keyword\": \"the specific long-tail keyword phrase\",\n  \"category_name\": \"${category_name}\",\n  \"category_id\": \"${category_id}\"\n}\n`;\n\nconst models = [\"gemini-2.5-flash\", \"gemini-3-flash-preview\", \"gemini-flash-latest\"];\nlet response;\nlet lastError;\n\nfor (const model of models) {\n  const options = {\n    method: \"POST\",\n    url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,\n    headers: { \"Content-Type\": \"application/json\" },\n    body: {\n      contents: [{ parts: [{ text: promptText.trim() }] }],\n      generationConfig: { response_mime_type: \"application/json\" }\n    },\n    json: true\n  };\n  try {\n    response = await this.helpers.httpRequest(options);\n    if (response) break;\n  } catch (error) {\n    lastError = error;\n    await new Promise(resolve =\u003e setTimeout(resolve, 3000));\n  }\n}\n\nif (!response) throw new Error(\"Gemini Topic API failed: \" + (lastError?.message || \"Unknown\"));\nreturn [{ json: response }];\n"
+                                     },
+                      "id":  "26e2a041-c818-477d-9ed6-31b67412051e",
+                      "name":  "Gemini - Generate Topic",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1264,
+                                       1152
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict"
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "check-keyword",
+                                                                                   "leftValue":  "={{ $json.fields?.keyword || $json.keyword || \u0027\u0027 }}",
+                                                                                   "rightValue":  "",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "notEmpty"
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "f5dbc546-93ca-4c08-a024-7a4196c4d889",
+                      "name":  "IF - Record Found?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1040,
+                                       1072
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "authentication":  "airtableOAuth2Api",
+                                         "operation":  "search",
+                                         "base":  {
+                                                      "__rl":  true,
+                                                      "mode":  "id",
+                                                      "value":  "appayEnWMPzHMiBfy"
+                                                  },
+                                         "table":  {
+                                                       "__rl":  true,
+                                                       "mode":  "id",
+                                                       "value":  "tblDErEW01KkdlqpY"
+                                                   },
+                                         "filterByFormula":  "AND({status} != \u0027Published\u0027, {keyword} != \u0027\u0027)",
+                                         "returnAll":  false,
+                                         "limit":  1,
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "9b7c8706-42e8-408f-b4a1-0035641febe8",
+                      "name":  "Airtable - Get Pending Keyword",
+                      "type":  "n8n-nodes-base.airtable",
+                      "typeVersion":  2,
+                      "position":  [
+                                       816,
+                                       1072
+                                   ],
+                      "credentials":  {
+                                          "airtableOAuth2Api":  {
+                                                                    "id":  "XzhXgfDFNijBbZjL",
+                                                                    "name":  "Airtable account"
+                                                                }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const lastEntry = $input.first()?.json?.fields || {};\nconst lastCat = parseInt(lastEntry.category_id);\n\n// Rotation: 40 (Buying) -\u003e 1 (Entr) -\u003e 42 (SBA) -\u003e 41 (Selling)\nconst cycle = [40, 1, 42, 41];\nlet nextIndex = 0;\n\nif (lastCat \u0026\u0026 cycle.includes(lastCat)) {\n  nextIndex = (cycle.indexOf(lastCat) + 1) % cycle.length;\n}\n\nreturn [{\n  json: {\n    next_category_id: cycle[nextIndex]\n  }\n}];"
+                                     },
+                      "id":  "f1fdb588-9984-45da-8837-117f25a0fa10",
+                      "name":  "Code - Determine Rotation",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       592,
+                                       1072
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "authentication":  "airtableOAuth2Api",
+                                         "operation":  "search",
+                                         "base":  {
+                                                      "__rl":  true,
+                                                      "mode":  "id",
+                                                      "value":  "appayEnWMPzHMiBfy"
+                                                  },
+                                         "table":  {
+                                                       "__rl":  true,
+                                                       "mode":  "id",
+                                                       "value":  "tblDErEW01KkdlqpY"
+                                                   },
+                                         "returnAll":  false,
+                                         "limit":  1,
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "49c9c910-61b4-4af2-b588-c72bfb5415f8",
+                      "name":  "Airtable - Get Last Published",
+                      "type":  "n8n-nodes-base.airtable",
+                      "typeVersion":  2,
+                      "position":  [
+                                       368,
+                                       1072
+                                   ],
+                      "credentials":  {
+                                          "airtableOAuth2Api":  {
+                                                                    "id":  "XzhXgfDFNijBbZjL",
+                                                                    "name":  "Airtable account"
+                                                                }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "rule":  {
+                                                      "interval":  [
+                                                                       {
+                                                                           "field":  "cronExpression",
+                                                                           "expression":  "0 9 * * *"
+                                                                       }
+                                                                   ]
+                                                  }
+                                     },
+                      "id":  "5b298741-e3e9-4a4e-930b-c4b8a061c8b3",
+                      "name":  "Schedule Trigger",
+                      "type":  "n8n-nodes-base.scheduleTrigger",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       144,
+                                       1072
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "resize",
+                                         "width":  1200,
+                                         "height":  630,
+                                         "resizeOption":  "minimumArea",
+                                         "options":  {
+                                                         "format":  "webp"
+                                                     }
+                                     },
+                      "id":  "84b99c8d-72df-405b-af05-71d418f6b2d1",
+                      "name":  "Edit Image - Resize \u0026 WebP",
+                      "type":  "n8n-nodes-base.editImage",
+                      "typeVersion":  1,
+                      "position":  [
+                                       3056,
+                                       1072
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "url":  "={{ $json.url }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "c0491c77-cc76-4e82-b146-6d0249a76203",
+                      "name":  "HTTP Request - Download Images",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       2832,
+                                       1072
+                                   ]
+                  }
+              ],
+    "connections":  {
+                        "Airtable - Mark Published":  {
+                                                          "main":  [
+                                                                       [
+                                                                           {
+                                                                               "node":  "Code - Success Log",
+                                                                               "type":  "main",
+                                                                               "index":  0
+                                                                           }
+                                                                       ]
+                                                                   ]
+                                                      },
+                        "WordPress - Publish Post":  {
+                                                         "main":  [
+                                                                      [
+                                                                          {
+                                                                              "node":  "Airtable - Mark Published",
+                                                                              "type":  "main",
+                                                                              "index":  0
+                                                                          }
+                                                                      ]
+                                                                  ]
+                                                     },
+                        "Code - Inject Images into Article":  {
+                                                                  "main":  [
+                                                                               [
+                                                                                   {
+                                                                                       "node":  "WordPress - Publish Post",
+                                                                                       "type":  "main",
+                                                                                       "index":  0
+                                                                                   }
+                                                                               ]
+                                                                           ]
+                                                              },
+                        "WordPress - Upload Images":  {
+                                                          "main":  [
+                                                                       [
+                                                                           {
+                                                                               "node":  "Code - Inject Images into Article",
+                                                                               "type":  "main",
+                                                                               "index":  0
+                                                                           }
+                                                                       ]
+                                                                   ]
+                                                      },
+                        "Code - Prepare Images":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "HTTP Request - Download Images",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Merge - Wait For All Images":  {
+                                                            "main":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "Code - Prepare Images",
+                                                                                 "type":  "main",
+                                                                                 "index":  0
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                                        },
+                        "Runware - Inline Image 5":  {
+                                                         "main":  [
+                                                                      [
+                                                                          {
+                                                                              "node":  "Merge - Wait For All Images",
+                                                                              "type":  "main",
+                                                                              "index":  5
+                                                                          }
+                                                                      ]
+                                                                  ]
+                                                     },
+                        "Runware - Inline Image 4":  {
+                                                         "main":  [
+                                                                      [
+                                                                          {
+                                                                              "node":  "Merge - Wait For All Images",
+                                                                              "type":  "main",
+                                                                              "index":  4
+                                                                          }
+                                                                      ]
+                                                                  ]
+                                                     },
+                        "Runware - Inline Image 3":  {
+                                                         "main":  [
+                                                                      [
+                                                                          {
+                                                                              "node":  "Merge - Wait For All Images",
+                                                                              "type":  "main",
+                                                                              "index":  3
+                                                                          }
+                                                                      ]
+                                                                  ]
+                                                     },
+                        "Runware - Inline Image 2":  {
+                                                         "main":  [
+                                                                      [
+                                                                          {
+                                                                              "node":  "Merge - Wait For All Images",
+                                                                              "type":  "main",
+                                                                              "index":  2
+                                                                          }
+                                                                      ]
+                                                                  ]
+                                                     },
+                        "Runware - Inline Image 1":  {
+                                                         "main":  [
+                                                                      [
+                                                                          {
+                                                                              "node":  "Merge - Wait For All Images",
+                                                                              "type":  "main",
+                                                                              "index":  1
+                                                                          }
+                                                                      ]
+                                                                  ]
+                                                     },
+                        "Runware - Featured Image":  {
+                                                         "main":  [
+                                                                      [
+                                                                          {
+                                                                              "node":  "Merge - Wait For All Images",
+                                                                              "type":  "main",
+                                                                              "index":  0
+                                                                          }
+                                                                      ]
+                                                                  ]
+                                                     },
+                        "Code - Parse Article":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Runware - Inline Image 5",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      },
+                                                                      {
+                                                                          "node":  "Runware - Inline Image 4",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      },
+                                                                      {
+                                                                          "node":  "Runware - Inline Image 3",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      },
+                                                                      {
+                                                                          "node":  "Runware - Inline Image 2",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      },
+                                                                      {
+                                                                          "node":  "Runware - Inline Image 1",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      },
+                                                                      {
+                                                                          "node":  "Runware - Featured Image",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Gemini - Generate Article":  {
+                                                          "main":  [
+                                                                       [
+                                                                           {
+                                                                               "node":  "Code - Parse Article",
+                                                                               "type":  "main",
+                                                                               "index":  0
+                                                                           }
+                                                                       ]
+                                                                   ]
+                                                      },
+                        "Code - Select Keyword":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Gemini - Generate Article",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Gemini - Generate Topic":  {
+                                                        "main":  [
+                                                                     [
+                                                                         {
+                                                                             "node":  "Code - Select Keyword",
+                                                                             "type":  "main",
+                                                                             "index":  0
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                                    },
+                        "IF - Record Found?":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Code - Select Keyword",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ],
+                                                                [
+                                                                    {
+                                                                        "node":  "Gemini - Generate Topic",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Airtable - Get Pending Keyword":  {
+                                                               "main":  [
+                                                                            [
+                                                                                {
+                                                                                    "node":  "IF - Record Found?",
+                                                                                    "type":  "main",
+                                                                                    "index":  0
+                                                                                }
+                                                                            ]
+                                                                        ]
+                                                           },
+                        "Code - Determine Rotation":  {
+                                                          "main":  [
+                                                                       [
+                                                                           {
+                                                                               "node":  "Airtable - Get Pending Keyword",
+                                                                               "type":  "main",
+                                                                               "index":  0
+                                                                           }
+                                                                       ]
+                                                                   ]
+                                                      },
+                        "Airtable - Get Last Published":  {
+                                                              "main":  [
+                                                                           [
+                                                                               {
+                                                                                   "node":  "Code - Determine Rotation",
+                                                                                   "type":  "main",
+                                                                                   "index":  0
+                                                                               }
+                                                                           ]
+                                                                       ]
+                                                          },
+                        "Schedule Trigger":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Airtable - Get Last Published",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Edit Image - Resize \u0026 WebP":  {
+                                                                "main":  [
+                                                                             [
+                                                                                 {
+                                                                                     "node":  "WordPress - Upload Images",
+                                                                                     "type":  "main",
+                                                                                     "index":  0
+                                                                                 }
+                                                                             ]
+                                                                         ]
+                                                            },
+                        "HTTP Request - Download Images":  {
+                                                               "main":  [
+                                                                            [
+                                                                                {
+                                                                                    "node":  "Edit Image - Resize \u0026 WebP",
+                                                                                    "type":  "main",
+                                                                                    "index":  0
+                                                                                }
+                                                                            ]
+                                                                        ]
+                                                           }
+                    },
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate",
+                     "availableInMCP":  false,
+                     "callerPolicy":  "workflowsFromSameOwner",
+                     "timeSavedMode":  "fixed",
+                     "timezone":  "America/New_York"
+                 },
+    "staticData":  {
+                       "node:Schedule Trigger":  {
+                                                     "recurrenceRules":  [
+
+                                                                         ]
+                                                 }
+                   },
+    "meta":  {
+                 "templateCredsSetupCompleted":  true
+             },
+    "pinData":  {
+
+                },
+    "versionId":  "f4581b7a-6b7f-4081-94cd-9808f4a7620a",
+    "activeVersionId":  "f4581b7a-6b7f-4081-94cd-9808f4a7620a",
+    "versionCounter":  771,
+    "triggerCount":  1,
+    "shared":  [
+                   {
+                       "updatedAt":  "2026-04-18T14:38:26.316Z",
+                       "createdAt":  "2026-04-18T14:38:26.316Z",
+                       "role":  "workflow:owner",
+                       "workflowId":  "9KEpJyOEQCMYgosb",
+                       "projectId":  "Vm8BAiBW6Y1wT63k",
+                       "project":  {
+                                       "updatedAt":  "2026-03-20T14:36:00.288Z",
+                                       "createdAt":  "2026-03-20T14:32:44.072Z",
+                                       "id":  "Vm8BAiBW6Y1wT63k",
+                                       "name":  "Mohd Akeel \u003ckhanhostinger@gmail.com\u003e",
+                                       "type":  "personal",
+                                       "icon":  null,
+                                       "description":  null,
+                                       "creatorId":  "7e61910d-4a54-4e86-87e2-33245d2d05d8"
+                                   }
+                   }
+               ],
+    "tags":  [
+
+             ],
+    "activeVersion":  {
+                          "updatedAt":  "2026-04-24T16:35:15.563Z",
+                          "createdAt":  "2026-04-24T16:35:15.563Z",
+                          "versionId":  "f4581b7a-6b7f-4081-94cd-9808f4a7620a",
+                          "workflowId":  "9KEpJyOEQCMYgosb",
+                          "nodes":  [
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "return [{\n  json: {\n    success: true,\n    message: \u0027⏭️ No pending keywords found. All articles published!\u0027,\n    timestamp: new Date().toISOString()\n  }\n}];"
+                                                           },
+                                            "id":  "f66e852b-f7dc-436c-8def-5448703810f6",
+                                            "name":  "Code - No Keywords Left",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             144,
+                                                             1776
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const postData = $(\u0027WordPress - Publish Post\u0027).first().json;\nconst articleData = $(\u0027Code - Inject Images into Article\u0027).first().json;\n\nreturn [{\n  json: {\n    success: true,\n    message: \u0027✅ Article published successfully!\u0027,\n    post_id: postData.id,\n    post_url: postData.link,\n    title: articleData.title,\n    keyword: articleData.keyword,\n    category_id: articleData.category_id,\n    published_at: new Date().toISOString()\n  }\n}];"
+                                                           },
+                                            "id":  "86a870e3-f1f3-4019-bd4e-2e7a84b75ca3",
+                                            "name":  "Code - Success Log",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             4176,
+                                                             1072
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "authentication":  "airtableOAuth2Api",
+                                                               "operation":  "update",
+                                                               "base":  {
+                                                                            "__rl":  true,
+                                                                            "mode":  "id",
+                                                                            "value":  "appayEnWMPzHMiBfy"
+                                                                        },
+                                                               "table":  {
+                                                                             "__rl":  true,
+                                                                             "mode":  "id",
+                                                                             "value":  "tblDErEW01KkdlqpY"
+                                                                         },
+                                                               "columns":  {
+                                                                               "mappingMode":  "defineBelow",
+                                                                               "value":  {
+                                                                                             "status":  "Published",
+                                                                                             "published_url":  "={{ $(\u0027WordPress - Publish Post\u0027).first().json.link }}",
+                                                                                             "published_at":  "={{ new Date().toISOString() }}",
+                                                                                             "keyword":  "={{ $(\u0027Code - Parse Article\u0027).first().json.keyword }}"
+                                                                                         },
+                                                                               "matchingColumns":  [
+                                                                                                       "keyword"
+                                                                                                   ],
+                                                                               "schema":  [
+
+                                                                                          ]
+                                                                           },
+                                                               "options":  {
+                                                                               "typecast":  true
+                                                                           }
+                                                           },
+                                            "id":  "eaf9e0ab-1209-471a-88ab-f6c919a0ad95",
+                                            "name":  "Airtable - Mark Published",
+                                            "type":  "n8n-nodes-base.airtable",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             3952,
+                                                             1072
+                                                         ],
+                                            "credentials":  {
+                                                                "airtableOAuth2Api":  {
+                                                                                          "id":  "XzhXgfDFNijBbZjL",
+                                                                                          "name":  "Airtable account"
+                                                                                      }
+                                                            }
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "method":  "POST",
+                                                               "url":  "https://bizbuysell.blog/wp-json/wp/v2/posts",
+                                                               "sendHeaders":  true,
+                                                               "headerParameters":  {
+                                                                                        "parameters":  [
+                                                                                                           {
+                                                                                                               "name":  "Authorization",
+                                                                                                               "value":  "Basic bWFjb252YWxsZXk6M2pjOSBRVkxYIE5aRDggT0pZOSBvNEM2IHJPbXk="
+                                                                                                           }
+                                                                                                       ]
+                                                                                    },
+                                                               "sendBody":  true,
+                                                               "specifyBody":  "json",
+                                                               "jsonBody":  "={\n  \"title\": {{ JSON.stringify($json.title) }},\n  \"content\": {{ JSON.stringify($json.content) }},\n  \"excerpt\": {{ JSON.stringify($json.meta_description) }},\n  \"slug\": {{ JSON.stringify($json.slug) }},\n  \"status\": \"publish\",\n  \"categories\": [{{ $json.category_id }}],\n  \"featured_media\": {{ $json.featured_image_id || 0 }},\n  \"meta\": {\n    \"_yoast_wpseo_metadesc\": {{ JSON.stringify($json.meta_description) }},\n    \"_yoast_wpseo_focuskw\": {{ JSON.stringify($json.keyword) }}\n  }\n}",
+                                                               "options":  {
+                                                                               "response":  {
+                                                                                                "response":  {
+                                                                                                                 "responseFormat":  "json"
+                                                                                                             }
+                                                                                            }
+                                                                           }
+                                                           },
+                                            "id":  "8bdc5011-acfb-4676-af9e-2cba181ddd8c",
+                                            "name":  "WordPress - Publish Post",
+                                            "type":  "n8n-nodes-base.httpRequest",
+                                            "typeVersion":  4.2,
+                                            "position":  [
+                                                             3728,
+                                                             1072
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const wpUploads = $input.all();\nconst preparedImages = $(\u0027Code - Prepare Images\u0027).all();\nconst articleData = $(\u0027Code - Parse Article\u0027).first().json;\n\nlet content = articleData.content || \u0027\u0027;\nlet featuredImageId = null;\n\nconst logoUrl = \u0027http://bizbuysell.blog/wp-content/uploads/2026/04/ChatGPT-Image-Apr-17-2026-11_26_11-PM-1.png\u0027;\n\nfor (let i = 0; i \u003c wpUploads.length; i++) {\n  const wpItem = wpUploads[i].json;\n  const prepItem = preparedImages[i] ? preparedImages[i].json : {};\n  \n  const idx = prepItem.imageIndex !== undefined ? prepItem.imageIndex : i;\n  const sourceUrl = wpItem.source_url || wpItem.guid?.rendered || \u0027\u0027;\n  const mediaId = wpItem.id;\n  const altText = prepItem.altText || articleData.keyword || \u0027Image\u0027;\n\n  if (idx === 0) {\n    featuredImageId = mediaId;\n    // DO NOT inject featured image into the post body!\n    const placeholder = `[IMAGE_1]`;\n    content = content.replace(placeholder, \u0027\u0027);\n    continue;\n  }\n\n  const placeholder = `[IMAGE_${idx + 1}]`;\n  if (content.includes(placeholder)) {\n    const imgHtml = `\n\u003cfigure class=\"wp-block-image size-large aligncenter\" style=\"position: relative; display: inline-block;\"\u003e\n  \u003cimg src=\"${sourceUrl}\" alt=\"${altText}\" class=\"wp-image-${mediaId}\" loading=\"lazy\" style=\"display: block; width: 100%; height: auto;\" /\u003e\n  \u003cimg src=\"${logoUrl}\" alt=\"BizBuySell Logo\" style=\"position: absolute; bottom: 20px; right: 20px; width: 150px; height: auto; opacity: 0.9; pointer-events: none; z-index: 10;\" /\u003e\n\u003c/figure\u003e`;\n    content = content.replace(placeholder, imgHtml);\n  }\n}\n\n// Clean up any remaining unreplaced placeholders\ncontent = content.replace(/\\[IMAGE_\\d+\\]/g, \u0027\u0027);\n\nreturn [{\n  json: {\n    title: articleData.title,\n    content: content,\n    meta_description: articleData.meta_description,\n    slug: articleData.slug,\n    category_id: articleData.category_id,\n    keyword: articleData.keyword,\n    featured_image_id: featuredImageId,\n    record_id: articleData.record_id\n  }\n}];"
+                                                           },
+                                            "id":  "9b2320ea-4353-40b3-b702-2a69dc5133fd",
+                                            "name":  "Code - Inject Images into Article",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             3504,
+                                                             1072
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "method":  "POST",
+                                                               "url":  "https://bizbuysell.blog/wp-json/wp/v2/media",
+                                                               "sendHeaders":  true,
+                                                               "headerParameters":  {
+                                                                                        "parameters":  [
+                                                                                                           {
+                                                                                                               "name":  "Authorization",
+                                                                                                               "value":  "Basic bWFjb252YWxsZXk6M2pjOSBRVkxYIE5aRDggT0pZOSBvNEM2IHJPbXk="
+                                                                                                           },
+                                                                                                           {
+                                                                                                               "name":  "Content-Disposition",
+                                                                                                               "value":  "={{ \u0027attachment; filename=\"\u0027 + ($json.fileName || \u0027image.png\u0027).replace(/\\.[^.]*$/, \u0027\u0027).replace(/\\s+/g, \u0027_\u0027) + \u0027.webp\"\u0027 }}"
+                                                                                                           },
+                                                                                                           {
+                                                                                                               "name":  "Content-Type",
+                                                                                                               "value":  "image/webp"
+                                                                                                           }
+                                                                                                       ]
+                                                                                    },
+                                                               "sendBody":  true,
+                                                               "contentType":  "binaryData",
+                                                               "inputDataFieldName":  "data",
+                                                               "options":  {
+                                                                               "response":  {
+                                                                                                "response":  {
+                                                                                                                 "responseFormat":  "json"
+                                                                                                             }
+                                                                                            }
+                                                                           }
+                                                           },
+                                            "id":  "180e4120-a462-4343-b997-8156a5e2c91e",
+                                            "name":  "WordPress - Upload Images",
+                                            "type":  "n8n-nodes-base.httpRequest",
+                                            "typeVersion":  4.2,
+                                            "position":  [
+                                                             3280,
+                                                             1072
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const articleData = $(\u0027Code - Parse Article\u0027).first().json;\nconst imageNodeNames = [\n  \u0027Runware - Featured Image\u0027,\n  \u0027Runware - Inline Image 1\u0027,\n  \u0027Runware - Inline Image 2\u0027,\n  \u0027Runware - Inline Image 3\u0027,\n  \u0027Runware - Inline Image 4\u0027,\n  \u0027Runware - Inline Image 5\u0027\n];\n\nconst output = [];\nconst errors = [];\nconst keyword = (articleData.keyword || \u0027article\u0027).toLowerCase().replace(/\\s+/g, \u0027-\u0027).replace(/[^a-z0-9-]/g, \u0027\u0027);\n\nfor (let index = 0; index \u003c imageNodeNames.length; index++) {\n  const nodeName = imageNodeNames[index];\n  try {\n    const nodeAll = $(nodeName).all();\n    if (!nodeAll || nodeAll.length === 0) {\n       errors.push(`${nodeName}: No output from node`);\n       continue;\n    }\n    const nodeOutput = nodeAll[0];\n    if (nodeOutput \u0026\u0026 nodeOutput.json \u0026\u0026 nodeOutput.json.url) {\n      const pos = index === 0 ? \u0027featured\u0027 : `inline-${index}`;\n      const fileName = `${keyword}-${pos}.png`;\n      output.push({\n        json: {\n          url: nodeOutput.json.url,\n          imageIndex: index,\n          position: pos,\n          fileName: fileName,\n          altText: index === 0 ? articleData.title : `${articleData.keyword} - section ${index}`,\n          keyword: articleData.keyword,\n          record_id: articleData.record_id\n        }\n      });\n    } else {\n       const reason = nodeOutput.json?.error || \u0027Missing URL\u0027;\n       errors.push(`${nodeName}: ${reason}`);\n    }\n  } catch(e) {\n    errors.push(`${nodeName} Access Error: ${e.message}`);\n  }\n}\n\nif (output.length === 0) {\n  throw new Error(\u0027No images were generated successfully. Summary: \u0027 + errors.join(\u0027 | \u0027));\n}\nreturn output;"
+                                                           },
+                                            "id":  "306383e1-a3ae-4b7e-a515-0961008e728d",
+                                            "name":  "Code - Prepare Images",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             2608,
+                                                             1072
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "numberInputs":  6
+                                                           },
+                                            "id":  "c9ecee46-e86c-4a80-9699-5a8f8a35aa5a",
+                                            "name":  "Merge - Wait For All Images",
+                                            "type":  "n8n-nodes-base.merge",
+                                            "typeVersion":  3,
+                                            "position":  [
+                                                             2384,
+                                                             1008
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const generateUUID = () =\u003e {\n    return \u0027xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\u0027.replace(/[xy]/g, function(c) {\n        var r = Math.random() * 16 | 0, v = c == \u0027x\u0027 ? r : (r \u0026 0x3 | 0x8);\n        return v.toString(16);\n    });\n};\n\nlet finalQuery = \u0027business\u0027;\ntry {\n  const prompts = $(\u0027Code - Parse Article\u0027).first().json.image_prompts || [];\n  const query = prompts[5] || \u0027business\u0027;\n\n  finalQuery = (!query || query === \u0027Empty\u0027 || query === \u0027\u0027) ? \u0027professional business office\u0027 : query;\n\n  const prompt = \"Concept: \" + finalQuery + \". Professional corporate photography. Sharp focus on objects, documents, laptops, and data analysis charts clearly organized in the foreground. Very shallow depth of field, bokeh. NO HUMANS, or if present, extremely blurred and out-of-focus anonymous figures in the distant background. Cinematic lighting, 8k resolution, highly detailed realistic business setting.\";\n\n  const resp = await this.helpers.httpRequest({\n    method: \u0027POST\u0027,\n    url: \u0027https://api.runware.ai/v1\u0027,\n    headers: {\n      \u0027Content-Type\u0027: \u0027application/json\u0027,\n      \u0027Authorization\u0027: \u0027Bearer Qt01bELvTVEdqSQ96yUplSM4TFDeMAxw\u0027\n      },\n    body: JSON.stringify([{\n      taskUUID: generateUUID(),\n      taskType: \u0027imageInference\u0027,\n      positivePrompt: prompt,\n      negativePrompt: \"humans, people, persons, faces, clear human figures, text, watermark, ugly, deformed faces, bad anatomy, visible faces, clear faces, focused humans, eye glitches, low resolution, cartoon, illustration, messy\",\n      model: \u0027civitai:101055@128078\u0027,\n      width: 1216,\n      height: 640,\n      outputType: [\u0027URL\u0027],\n      outputFormat: \u0027PNG\u0027,\n      numberResults: 1\n    }])\n  });\n\n  if (!resp || !resp.data || !resp.data[0] || !resp.data[0].imageURL) {\n    throw new Error(\u0027Runware API failed: \u0027 + JSON.stringify(resp));\n  }\n  const imgUrl = resp.data[0].imageURL;\n\n  return [{\n      json: { url: imgUrl, query: finalQuery }\n  }];\n} catch (e) {\n  return [{ json: { url: \u0027\u0027, query: finalQuery, error: e.message } }];\n}"
+                                                           },
+                                            "id":  "bae04981-aff3-446d-9d68-fc51a3fef7ac",
+                                            "name":  "Runware - Inline Image 5",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             2160,
+                                                             1552
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const generateUUID = () =\u003e {\n    return \u0027xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\u0027.replace(/[xy]/g, function(c) {\n        var r = Math.random() * 16 | 0, v = c == \u0027x\u0027 ? r : (r \u0026 0x3 | 0x8);\n        return v.toString(16);\n    });\n};\n\nlet finalQuery = \u0027business\u0027;\ntry {\n  const prompts = $(\u0027Code - Parse Article\u0027).first().json.image_prompts || [];\n  const query = prompts[4] || \u0027business\u0027;\n\n  finalQuery = (!query || query === \u0027Empty\u0027 || query === \u0027\u0027) ? \u0027professional business office\u0027 : query;\n\n  const prompt = \"Concept: \" + finalQuery + \". Professional corporate photography. Sharp focus on objects, documents, laptops, and data analysis charts clearly organized in the foreground. Very shallow depth of field, bokeh. NO HUMANS, or if present, extremely blurred and out-of-focus anonymous figures in the distant background. Cinematic lighting, 8k resolution, highly detailed realistic business setting.\";\n\n  const resp = await this.helpers.httpRequest({\n    method: \u0027POST\u0027,\n    url: \u0027https://api.runware.ai/v1\u0027,\n    headers: {\n      \u0027Content-Type\u0027: \u0027application/json\u0027,\n      \u0027Authorization\u0027: \u0027Bearer Qt01bELvTVEdqSQ96yUplSM4TFDeMAxw\u0027\n      },\n    body: JSON.stringify([{\n      taskUUID: generateUUID(),\n      taskType: \u0027imageInference\u0027,\n      positivePrompt: prompt,\n      negativePrompt: \"humans, people, persons, faces, clear human figures, text, watermark, ugly, deformed faces, bad anatomy, visible faces, clear faces, focused humans, eye glitches, low resolution, cartoon, illustration, messy\",\n      model: \u0027civitai:101055@128078\u0027,\n      width: 1216,\n      height: 640,\n      outputType: [\u0027URL\u0027],\n      outputFormat: \u0027PNG\u0027,\n      numberResults: 1\n    }])\n  });\n\n  if (!resp || !resp.data || !resp.data[0] || !resp.data[0].imageURL) {\n    throw new Error(\u0027Runware API failed: \u0027 + JSON.stringify(resp));\n  }\n  const imgUrl = resp.data[0].imageURL;\n\n  return [{\n      json: { url: imgUrl, query: finalQuery }\n  }];\n} catch (e) {\n  return [{ json: { url: \u0027\u0027, query: finalQuery, error: e.message } }];\n}"
+                                                           },
+                                            "id":  "aa8a7a1c-c229-4694-a4ea-ed807f10f159",
+                                            "name":  "Runware - Inline Image 4",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             2160,
+                                                             1360
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const generateUUID = () =\u003e {\n    return \u0027xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\u0027.replace(/[xy]/g, function(c) {\n        var r = Math.random() * 16 | 0, v = c == \u0027x\u0027 ? r : (r \u0026 0x3 | 0x8);\n        return v.toString(16);\n    });\n};\n\nlet finalQuery = \u0027business\u0027;\ntry {\n  const prompts = $(\u0027Code - Parse Article\u0027).first().json.image_prompts || [];\n  const query = prompts[3] || \u0027business\u0027;\n\n  finalQuery = (!query || query === \u0027Empty\u0027 || query === \u0027\u0027) ? \u0027professional business office\u0027 : query;\n\n  const prompt = \"Concept: \" + finalQuery + \". Professional corporate photography. Sharp focus on objects, documents, laptops, and data analysis charts clearly organized in the foreground. Very shallow depth of field, bokeh. NO HUMANS, or if present, extremely blurred and out-of-focus anonymous figures in the distant background. Cinematic lighting, 8k resolution, highly detailed realistic business setting.\";\n\n  const resp = await this.helpers.httpRequest({\n    method: \u0027POST\u0027,\n    url: \u0027https://api.runware.ai/v1\u0027,\n    headers: {\n      \u0027Content-Type\u0027: \u0027application/json\u0027,\n      \u0027Authorization\u0027: \u0027Bearer Qt01bELvTVEdqSQ96yUplSM4TFDeMAxw\u0027\n      },\n    body: JSON.stringify([{\n      taskUUID: generateUUID(),\n      taskType: \u0027imageInference\u0027,\n      positivePrompt: prompt,\n      negativePrompt: \"humans, people, persons, faces, clear human figures, text, watermark, ugly, deformed faces, bad anatomy, visible faces, clear faces, focused humans, eye glitches, low resolution, cartoon, illustration, messy\",\n      model: \u0027civitai:101055@128078\u0027,\n      width: 1216,\n      height: 640,\n      outputType: [\u0027URL\u0027],\n      outputFormat: \u0027PNG\u0027,\n      numberResults: 1\n    }])\n  });\n\n  if (!resp || !resp.data || !resp.data[0] || !resp.data[0].imageURL) {\n    throw new Error(\u0027Runware API failed: \u0027 + JSON.stringify(resp));\n  }\n  const imgUrl = resp.data[0].imageURL;\n\n  return [{\n      json: { url: imgUrl, query: finalQuery }\n  }];\n} catch (e) {\n  return [{ json: { url: \u0027\u0027, query: finalQuery, error: e.message } }];\n}"
+                                                           },
+                                            "id":  "bf847c70-ef5d-4035-8084-dfa6454d268a",
+                                            "name":  "Runware - Inline Image 3",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             2160,
+                                                             1168
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const generateUUID = () =\u003e {\n    return \u0027xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\u0027.replace(/[xy]/g, function(c) {\n        var r = Math.random() * 16 | 0, v = c == \u0027x\u0027 ? r : (r \u0026 0x3 | 0x8);\n        return v.toString(16);\n    });\n};\n\nlet finalQuery = \u0027business\u0027;\ntry {\n  const prompts = $(\u0027Code - Parse Article\u0027).first().json.image_prompts || [];\n  const query = prompts[2] || \u0027business\u0027;\n\n  finalQuery = (!query || query === \u0027Empty\u0027 || query === \u0027\u0027) ? \u0027professional business office\u0027 : query;\n\n  const prompt = \"Concept: \" + finalQuery + \". Professional corporate photography. Sharp focus on objects, documents, laptops, and data analysis charts clearly organized in the foreground. Very shallow depth of field, bokeh. NO HUMANS, or if present, extremely blurred and out-of-focus anonymous figures in the distant background. Cinematic lighting, 8k resolution, highly detailed realistic business setting.\";\n\n  const resp = await this.helpers.httpRequest({\n    method: \u0027POST\u0027,\n    url: \u0027https://api.runware.ai/v1\u0027,\n    headers: {\n      \u0027Content-Type\u0027: \u0027application/json\u0027,\n      \u0027Authorization\u0027: \u0027Bearer Qt01bELvTVEdqSQ96yUplSM4TFDeMAxw\u0027\n      },\n    body: JSON.stringify([{\n      taskUUID: generateUUID(),\n      taskType: \u0027imageInference\u0027,\n      positivePrompt: prompt,\n      negativePrompt: \"humans, people, persons, faces, clear human figures, text, watermark, ugly, deformed faces, bad anatomy, visible faces, clear faces, focused humans, eye glitches, low resolution, cartoon, illustration, messy\",\n      model: \u0027civitai:101055@128078\u0027,\n      width: 1216,\n      height: 640,\n      outputType: [\u0027URL\u0027],\n      outputFormat: \u0027PNG\u0027,\n      numberResults: 1\n    }])\n  });\n\n  if (!resp || !resp.data || !resp.data[0] || !resp.data[0].imageURL) {\n    throw new Error(\u0027Runware API failed: \u0027 + JSON.stringify(resp));\n  }\n  const imgUrl = resp.data[0].imageURL;\n\n  return [{\n      json: { url: imgUrl, query: finalQuery }\n  }];\n} catch (e) {\n  return [{ json: { url: \u0027\u0027, query: finalQuery, error: e.message } }];\n}"
+                                                           },
+                                            "id":  "62626f5f-8f46-43d4-928d-1b5aa03b26a2",
+                                            "name":  "Runware - Inline Image 2",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             2160,
+                                                             976
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const generateUUID = () =\u003e {\n    return \u0027xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\u0027.replace(/[xy]/g, function(c) {\n        var r = Math.random() * 16 | 0, v = c == \u0027x\u0027 ? r : (r \u0026 0x3 | 0x8);\n        return v.toString(16);\n    });\n};\n\nlet finalQuery = \u0027business\u0027;\ntry {\n  const prompts = $(\u0027Code - Parse Article\u0027).first().json.image_prompts || [];\n  const query = prompts[1] || \u0027business\u0027;\n\n  finalQuery = (!query || query === \u0027Empty\u0027 || query === \u0027\u0027) ? \u0027professional business office\u0027 : query;\n\n  const prompt = \"Concept: \" + finalQuery + \". Professional corporate photography. Sharp focus on objects, documents, laptops, and data analysis charts clearly organized in the foreground. Very shallow depth of field, bokeh. NO HUMANS, or if present, extremely blurred and out-of-focus anonymous figures in the distant background. Cinematic lighting, 8k resolution, highly detailed realistic business setting.\";\n\n  const resp = await this.helpers.httpRequest({\n    method: \u0027POST\u0027,\n    url: \u0027https://api.runware.ai/v1\u0027,\n    headers: {\n      \u0027Content-Type\u0027: \u0027application/json\u0027,\n      \u0027Authorization\u0027: \u0027Bearer Qt01bELvTVEdqSQ96yUplSM4TFDeMAxw\u0027\n      },\n    body: JSON.stringify([{\n      taskUUID: generateUUID(),\n      taskType: \u0027imageInference\u0027,\n      positivePrompt: prompt,\n      negativePrompt: \"humans, people, persons, faces, clear human figures, text, watermark, ugly, deformed faces, bad anatomy, visible faces, clear faces, focused humans, eye glitches, low resolution, cartoon, illustration, messy\",\n      model: \u0027civitai:101055@128078\u0027,\n      width: 1216,\n      height: 640,\n      outputType: [\u0027URL\u0027],\n      outputFormat: \u0027PNG\u0027,\n      numberResults: 1\n    }])\n  });\n\n  if (!resp || !resp.data || !resp.data[0] || !resp.data[0].imageURL) {\n    throw new Error(\u0027Runware API failed: \u0027 + JSON.stringify(resp));\n  }\n  const imgUrl = resp.data[0].imageURL;\n\n  return [{\n      json: { url: imgUrl, query: finalQuery }\n  }];\n} catch (e) {\n  return [{ json: { url: \u0027\u0027, query: finalQuery, error: e.message } }];\n}"
+                                                           },
+                                            "id":  "e666d042-1d66-45fb-ac27-56ad8be4446c",
+                                            "name":  "Runware - Inline Image 1",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             2160,
+                                                             784
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const generateUUID = () =\u003e {\n    return \u0027xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\u0027.replace(/[xy]/g, function(c) {\n        var r = Math.random() * 16 | 0, v = c == \u0027x\u0027 ? r : (r \u0026 0x3 | 0x8);\n        return v.toString(16);\n    });\n};\n\nlet finalQuery = \u0027business\u0027;\ntry {\n  const prompts = $(\u0027Code - Parse Article\u0027).first().json.image_prompts || [];\n  const query = prompts[0] || \u0027business\u0027;\n\n  finalQuery = (!query || query === \u0027Empty\u0027 || query === \u0027\u0027) ? \u0027professional business office\u0027 : query;\n\n  const prompt = \"Concept: \" + finalQuery + \". Professional corporate photography. Sharp focus on objects, documents, laptops, and data analysis charts clearly organized in the foreground. Very shallow depth of field, bokeh. NO HUMANS, or if present, extremely blurred and out-of-focus anonymous figures in the distant background. Cinematic lighting, 8k resolution, highly detailed realistic business setting.\";\n\n  const resp = await this.helpers.httpRequest({\n    method: \u0027POST\u0027,\n    url: \u0027https://api.runware.ai/v1\u0027,\n    headers: {\n      \u0027Content-Type\u0027: \u0027application/json\u0027,\n      \u0027Authorization\u0027: \u0027Bearer Qt01bELvTVEdqSQ96yUplSM4TFDeMAxw\u0027\n      },\n    body: JSON.stringify([{\n      taskUUID: generateUUID(),\n      taskType: \u0027imageInference\u0027,\n      positivePrompt: prompt,\n      negativePrompt: \"humans, people, persons, faces, clear human figures, text, watermark, ugly, deformed faces, bad anatomy, visible faces, clear faces, focused humans, eye glitches, low resolution, cartoon, illustration, messy\",\n      model: \u0027civitai:101055@128078\u0027,\n      width: 1216,\n      height: 640,\n      outputType: [\u0027URL\u0027],\n      outputFormat: \u0027PNG\u0027,\n      numberResults: 1\n    }])\n  });\n\n  if (!resp || !resp.data || !resp.data[0] || !resp.data[0].imageURL) {\n    throw new Error(\u0027Runware API failed: \u0027 + JSON.stringify(resp));\n  }\n  const imgUrl = resp.data[0].imageURL;\n\n  return [{\n      json: { url: imgUrl, query: finalQuery }\n  }];\n} catch (e) {\n  return [{ json: { url: \u0027\u0027, query: finalQuery, error: e.message } }];\n}"
+                                                           },
+                                            "id":  "1cf3967e-8012-4023-ac18-eb0a2d64d38f",
+                                            "name":  "Runware - Featured Image",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             2160,
+                                                             592
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const inputJson = $input.first().json;\n\n// Check Mistral first, then Gemini, then fallback\nlet raw = \u0027\u0027;\nif (inputJson.choices \u0026\u0026 inputJson.choices[0] \u0026\u0026 inputJson.choices[0].message) {\n    raw = inputJson.choices[0].message.content; // Mistral\n} else if (inputJson.candidates \u0026\u0026 inputJson.candidates[0] \u0026\u0026 inputJson.candidates[0].content) {\n    raw = inputJson.candidates[0].content.parts[0].text; // Gemini\n} else {\n    raw = inputJson.message?.content || JSON.stringify(inputJson);\n}\n\nlet clean = raw.replace(/```json/g, \u0027\u0027).replace(/```/g, \u0027\u0027).trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(clean);\n} catch(e) {\n  const match = clean.match(/\\{[\\s\\S]*\\}/);\n  if (match) parsed = JSON.parse(match[0]);\n  else throw new Error(\u0027No JSON found in AI response\u0027);\n}\n\nconst keywordData = $(\"Code - Select Keyword\").first().json;\n\nconst title = parsed.title || \u0027Untitled Article\u0027;\nconst slug = parsed.slug || title.toLowerCase().replace(/[^a-z0-9]+/g, \u0027-\u0027).replace(/^-|-$/g, \u0027\u0027);\n\n// Aggressively clean up content\nlet finalContent = parsed.content || \u0027\u0027;\n\n// 1. Remove ANY \u003ch1\u003e tags from the content (the WordPress theme already outputs the H1 title)\nfinalContent = finalContent.replace(/\u003ch1[^\u003e]*\u003e.*?\u003c\\/h1\u003e/gi, \u0027\u0027);\n\n// 2. Remove the article title if it was output as plain text at the very top\n// Escape title for regex\nconst escapedTitle = title.replace(/[.*+?^${}()|[\\]\\\\]/g, \u0027\\\\$\u0026\u0027);\nconst titleRegex = new RegExp(`^\\\\s*${escapedTitle}\\\\s*(?:\u003cbr\\\\s*\\\\/?\u003e\\\\s*)*`, \u0027i\u0027);\nfinalContent = finalContent.replace(titleRegex, \u0027\u0027);\n\n// 3. Remove [IMAGE_1] if it appears at the very beginning of the content\n// because the theme automatically displays the featured image at the top\nfinalContent = finalContent.replace(/^(\\s*\u003cbr\\s*\\/?\u003e\\s*)*\\[IMAGE_1\\](\\s*\u003cbr\\s*\\/?\u003e\\s*)*/i, \u0027\u0027);\n\n// Just in case, clean up empty article tags\nfinalContent = finalContent.replace(/^\\s*\u003carticle[^\u003e]*\u003e\\s*/i, \u0027\u0027);\nfinalContent = finalContent.replace(/\\s*\u003c\\/article\u003e\\s*$/i, \u0027\u0027);\n\nreturn [{\n  json: {\n    title: title,\n    meta_description: parsed.meta_description || \u0027\u0027,\n    slug: slug,\n    content: finalContent.trim(),\n    image_prompts: parsed.image_prompts || [],\n    category_id: parseInt(keywordData.category_id) || 1,\n    category_name: keywordData.category_name || \u0027\u0027,\n    keyword: keywordData.keyword || \u0027\u0027,\n    record_id: keywordData.record_id || \u0027\u0027\n  }\n}];"
+                                                           },
+                                            "id":  "061287da-3392-4ec5-a96e-64af505efb43",
+                                            "name":  "Code - Parse Article",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             1936,
+                                                             1072
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const GEMINI_KEY = \"AIzaSyCLjOGHPkYXwQX1z7h-o4SWyQa-KSVTqto\";\n\nconst keyword = $json.fields?.keyword || $json.keyword || \"Business\";\nconst category_name = $json.fields?.category_name || $json.category_name || \"General\";\n\nconst promptText = `\nYou are a World-Class Business Journalist and Senior SEO Strategist. \nYour goal is to write a 100% human-original, copyright-free, and ultra-professional article that ranks #1 on Google.\n\nKeyword: ${keyword}\nCategory: ${category_name}\n\nCONTENT PHILOSOPHY (E-E-A-T):\n- Experience: Write as if you have personally brokered hundreds of business deals.\n- Expertise: Use high-level business terminology correctly (e.g., EBITDA, due diligence, asset purchase vs stock purchase).\n- Authoritativeness: Provide definitive answers, not generic \"it depends\" fluff.\n- Trustworthiness: Cite real-world facts and include a mandatory FAQ section for user trust.\n\nCRITICAL RULES FOR HUMAN-LIKE WRITING:\n- NO AI FLUFF: Avoid words like \"unleash,\" \"delve,\" \"unlock,\" \"in the ever-evolving landscape,\" \"tapestry,\" or \"comprehensive guide.\"\n- HUMAN FLOW: Vary sentence length. Use some short, punchy sentences and some longer, explanatory ones. \n- ORIGINALITY: Provide unique insights, not just a summary of what\u0027s already online. Content must be 100% copyright-free and original.\n\nSTRUCTURAL REQUIREMENTS:\n- NO \u003ch1\u003e: The CMS handles the title. Start directly with the content.\n- INTRO: Start with a captivating hook that addresses a specific pain point related to ${keyword}.\n- SUBHEADERS: Use clear, keyword-rich H2 and H3 tags.\n- CALLOUT BOXES: Use \u003cblockquote\u003e for \"Expert Insights\" or \"Market Alerts.\"\n- FORMATTING: Use bold text for key terms, bulleted lists for steps, and tables for data comparison if relevant.\n- FAQ SECTION: Include 5+ detailed FAQs with long-tail keywords as questions.\n- KEY TAKEAWAYS: A summarized list at the end.\n- WORD COUNT: 1800 - 2500 words of deep-dive, high-value content.\n\nLINKING \u0026 SEO:\n- Naturally weave the primary keyword ${keyword} into the first 100 words and 4-6 times throughout.\n- 3+ OUTBOUND LINKS: Only to massive authority sites (e.g., Bloomberg, SBA.gov, SEC.gov, Investopedia).\n\nIMAGE PLACEMENT:\n- [IMAGE_1] after intro. [IMAGE_2] mid-article. [IMAGE_3] before FAQs.\n\nOUTPUT FORMAT — EXACTLY this JSON:\n{\n  \"title\": \"Professional, LONG-TAIL Click-Worthy SEO Title with keyword (60-70 chars)\",\n  \"meta_description\": \"High-CTR 155-char meta description with keyword\",\n  \"slug\": \"professional-clean-long-tail-url-slug\",\n  \"content\": \"\u003carticle\u003e...Advanced HTML content...\u003c/article\u003e\",\n  \"image_prompts\": [\n    \"Featured image prompt: Realistic, professional business photography. No people. High-end lighting.\",\n    \"Inline 1: Specific objects related to ${keyword}. Cinematic style.\",\n    \"Inline 2: Professional financial/business setting. Ultra HD.\",\n    \"Empty\", \"Empty\", \"Empty\"\n  ]\n}\n`;\n\nconst models = [\"gemini-2.5-flash\", \"gemini-3-flash-preview\", \"gemini-flash-latest\"];\nlet response;\nlet lastError;\n\nfor (const model of models) {\n    const options = {\n        method: \"POST\",\n        url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,\n        headers: { \"Content-Type\": \"application/json\" },\n        body: {\n            contents: [{ parts: [{ text: promptText.trim() }] }],\n            generationConfig: { response_mime_type: \"application/json\" }\n        },\n        json: true\n    };\n    \n    for (let i = 0; i \u003c 3; i++) {\n        try {\n            response = await this.helpers.httpRequest(options);\n            break;\n        } catch (error) {\n            lastError = error;\n            const errorMsg = String(error.message);\n            if (errorMsg.includes(\"429\")) {\n                await new Promise(r =\u003e setTimeout(r, 60000));\n                continue;\n            }\n            break; \n        }\n    }\n    if (response) break;\n}\n\nif (!response) throw new Error(\"Gemini API Error: \" + (lastError?.message || \"Unknown\"));\nreturn [{ json: response }];\n"
+                                                           },
+                                            "id":  "551cd088-56fc-4487-8d35-3fd5af70ecae",
+                                            "name":  "Gemini - Generate Article",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             1712,
+                                                             1072
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const input = $json;\n\nlet keyword = input.fields?.keyword || input.keyword || input.fields?.Keyword || input.Keyword || \"\";\nlet category_name = input.fields?.category_name || input.category_name || input.fields?.Category || input.Category || \"\";\nlet category_id = input.fields?.category_id || input.category_id || input.fields?.CategoryID || input.CategoryID || \"\";\nlet record_id = input.id || \"\";\n\n// Handle Gemini response (has candidates[])\nif (input.candidates) {\n  const ai = input.candidates[0]?.content?.parts[0]?.text || \"{}\";\n  try {\n    const parsed = JSON.parse(ai.replace(/```json/g, \"\").replace(/```/g, \"\").trim());\n    keyword = parsed.keyword || keyword;\n    category_name = parsed.category_name || category_name;\n    category_id = parsed.category_id || category_id;\n  } catch(e) {\n    keyword = ai;\n  }\n}\n\nif (!keyword) throw new Error(\"No keyword found in data: \" + JSON.stringify(input).substring(0, 200));\n\nreturn [{\n  json: { keyword, category_name, category_id, record_id }\n}];"
+                                                           },
+                                            "id":  "647696c9-9836-4880-9ee0-6e3a3eb31d61",
+                                            "name":  "Code - Select Keyword",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             1488,
+                                                             1072
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const GEMINI_KEY = \"AIzaSyCLjOGHPkYXwQX1z7h-o4SWyQa-KSVTqto\";\nconst category_id = $(\"Code - Determine Rotation\").first().json.next_category_id;\n\n// Category mapping\nconst categoryMap = {\n  40: \"Buying a Business\",\n  1: \"Entrepreneurship\", \n  42: \"SBA Loans \u0026 Financing\",\n  41: \"Selling a Business\"\n};\nconst category_name = categoryMap[category_id] || \"Business\";\n\nconst timestamp = new Date().toISOString();\nconst randomSeed = Math.floor(Math.random() * 10000);\n\nconst promptText = `\nYou are an SEO keyword researcher and business analyst.\nCategory: ${category_name} (ID: ${category_id})\nTime: ${timestamp}\nRandom seed: ${randomSeed}\n\nGenerate 1 UNIQUE, HIGHLY SPECIFIC, LONG-TAIL SEO keyword/topic for this category.\nRules:\n- MUST be a long-tail phrase (5-10 words) with high search intent.\n- Focus on professional, easy-to-rank, human-original topics.\n- Examples: \"how to buy a small manufacturing business with seller financing in 2024\", \"steps to sell an online ecommerce business for maximum valuation\".\n- Use the random seed to ensure uniqueness.\n\nOutput EXACTLY this JSON:\n{\n  \"keyword\": \"the specific long-tail keyword phrase\",\n  \"category_name\": \"${category_name}\",\n  \"category_id\": \"${category_id}\"\n}\n`;\n\nconst models = [\"gemini-2.5-flash\", \"gemini-3-flash-preview\", \"gemini-flash-latest\"];\nlet response;\nlet lastError;\n\nfor (const model of models) {\n  const options = {\n    method: \"POST\",\n    url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,\n    headers: { \"Content-Type\": \"application/json\" },\n    body: {\n      contents: [{ parts: [{ text: promptText.trim() }] }],\n      generationConfig: { response_mime_type: \"application/json\" }\n    },\n    json: true\n  };\n  try {\n    response = await this.helpers.httpRequest(options);\n    if (response) break;\n  } catch (error) {\n    lastError = error;\n    await new Promise(resolve =\u003e setTimeout(resolve, 3000));\n  }\n}\n\nif (!response) throw new Error(\"Gemini Topic API failed: \" + (lastError?.message || \"Unknown\"));\nreturn [{ json: response }];\n"
+                                                           },
+                                            "id":  "26e2a041-c818-477d-9ed6-31b67412051e",
+                                            "name":  "Gemini - Generate Topic",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             1264,
+                                                             1152
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "conditions":  {
+                                                                                  "options":  {
+                                                                                                  "caseSensitive":  true,
+                                                                                                  "leftValue":  "",
+                                                                                                  "typeValidation":  "strict"
+                                                                                              },
+                                                                                  "conditions":  [
+                                                                                                     {
+                                                                                                         "id":  "check-keyword",
+                                                                                                         "leftValue":  "={{ $json.fields?.keyword || $json.keyword || \u0027\u0027 }}",
+                                                                                                         "rightValue":  "",
+                                                                                                         "operator":  {
+                                                                                                                          "type":  "string",
+                                                                                                                          "operation":  "notEmpty"
+                                                                                                                      }
+                                                                                                     }
+                                                                                                 ],
+                                                                                  "combinator":  "and"
+                                                                              },
+                                                               "options":  {
+
+                                                                           }
+                                                           },
+                                            "id":  "f5dbc546-93ca-4c08-a024-7a4196c4d889",
+                                            "name":  "IF - Record Found?",
+                                            "type":  "n8n-nodes-base.if",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             1040,
+                                                             1072
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "authentication":  "airtableOAuth2Api",
+                                                               "operation":  "search",
+                                                               "base":  {
+                                                                            "__rl":  true,
+                                                                            "mode":  "id",
+                                                                            "value":  "appayEnWMPzHMiBfy"
+                                                                        },
+                                                               "table":  {
+                                                                             "__rl":  true,
+                                                                             "mode":  "id",
+                                                                             "value":  "tblDErEW01KkdlqpY"
+                                                                         },
+                                                               "filterByFormula":  "AND({status} != \u0027Published\u0027, {keyword} != \u0027\u0027)",
+                                                               "returnAll":  false,
+                                                               "limit":  1,
+                                                               "options":  {
+
+                                                                           }
+                                                           },
+                                            "id":  "9b7c8706-42e8-408f-b4a1-0035641febe8",
+                                            "name":  "Airtable - Get Pending Keyword",
+                                            "type":  "n8n-nodes-base.airtable",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             816,
+                                                             1072
+                                                         ],
+                                            "credentials":  {
+                                                                "airtableOAuth2Api":  {
+                                                                                          "id":  "XzhXgfDFNijBbZjL",
+                                                                                          "name":  "Airtable account"
+                                                                                      }
+                                                            }
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "jsCode":  "const lastEntry = $input.first()?.json?.fields || {};\nconst lastCat = parseInt(lastEntry.category_id);\n\n// Rotation: 40 (Buying) -\u003e 1 (Entr) -\u003e 42 (SBA) -\u003e 41 (Selling)\nconst cycle = [40, 1, 42, 41];\nlet nextIndex = 0;\n\nif (lastCat \u0026\u0026 cycle.includes(lastCat)) {\n  nextIndex = (cycle.indexOf(lastCat) + 1) % cycle.length;\n}\n\nreturn [{\n  json: {\n    next_category_id: cycle[nextIndex]\n  }\n}];"
+                                                           },
+                                            "id":  "f1fdb588-9984-45da-8837-117f25a0fa10",
+                                            "name":  "Code - Determine Rotation",
+                                            "type":  "n8n-nodes-base.code",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             592,
+                                                             1072
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "authentication":  "airtableOAuth2Api",
+                                                               "operation":  "search",
+                                                               "base":  {
+                                                                            "__rl":  true,
+                                                                            "mode":  "id",
+                                                                            "value":  "appayEnWMPzHMiBfy"
+                                                                        },
+                                                               "table":  {
+                                                                             "__rl":  true,
+                                                                             "mode":  "id",
+                                                                             "value":  "tblDErEW01KkdlqpY"
+                                                                         },
+                                                               "returnAll":  false,
+                                                               "limit":  1,
+                                                               "options":  {
+
+                                                                           }
+                                                           },
+                                            "id":  "49c9c910-61b4-4af2-b588-c72bfb5415f8",
+                                            "name":  "Airtable - Get Last Published",
+                                            "type":  "n8n-nodes-base.airtable",
+                                            "typeVersion":  2,
+                                            "position":  [
+                                                             368,
+                                                             1072
+                                                         ],
+                                            "credentials":  {
+                                                                "airtableOAuth2Api":  {
+                                                                                          "id":  "XzhXgfDFNijBbZjL",
+                                                                                          "name":  "Airtable account"
+                                                                                      }
+                                                            }
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "rule":  {
+                                                                            "interval":  [
+                                                                                             {
+                                                                                                 "field":  "cronExpression",
+                                                                                                 "expression":  "0 9 * * *"
+                                                                                             }
+                                                                                         ]
+                                                                        }
+                                                           },
+                                            "id":  "5b298741-e3e9-4a4e-930b-c4b8a061c8b3",
+                                            "name":  "Schedule Trigger",
+                                            "type":  "n8n-nodes-base.scheduleTrigger",
+                                            "typeVersion":  1.2,
+                                            "position":  [
+                                                             144,
+                                                             1072
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "operation":  "resize",
+                                                               "width":  1200,
+                                                               "height":  630,
+                                                               "resizeOption":  "minimumArea",
+                                                               "options":  {
+                                                                               "format":  "webp"
+                                                                           }
+                                                           },
+                                            "id":  "84b99c8d-72df-405b-af05-71d418f6b2d1",
+                                            "name":  "Edit Image - Resize \u0026 WebP",
+                                            "type":  "n8n-nodes-base.editImage",
+                                            "typeVersion":  1,
+                                            "position":  [
+                                                             3056,
+                                                             1072
+                                                         ]
+                                        },
+                                        {
+                                            "parameters":  {
+                                                               "url":  "={{ $json.url }}",
+                                                               "options":  {
+
+                                                                           }
+                                                           },
+                                            "id":  "c0491c77-cc76-4e82-b146-6d0249a76203",
+                                            "name":  "HTTP Request - Download Images",
+                                            "type":  "n8n-nodes-base.httpRequest",
+                                            "typeVersion":  4.2,
+                                            "position":  [
+                                                             2832,
+                                                             1072
+                                                         ]
+                                        }
+                                    ],
+                          "connections":  {
+                                              "Airtable - Mark Published":  {
+                                                                                "main":  [
+                                                                                             [
+                                                                                                 {
+                                                                                                     "node":  "Code - Success Log",
+                                                                                                     "type":  "main",
+                                                                                                     "index":  0
+                                                                                                 }
+                                                                                             ]
+                                                                                         ]
+                                                                            },
+                                              "WordPress - Publish Post":  {
+                                                                               "main":  [
+                                                                                            [
+                                                                                                {
+                                                                                                    "node":  "Airtable - Mark Published",
+                                                                                                    "type":  "main",
+                                                                                                    "index":  0
+                                                                                                }
+                                                                                            ]
+                                                                                        ]
+                                                                           },
+                                              "Code - Inject Images into Article":  {
+                                                                                        "main":  [
+                                                                                                     [
+                                                                                                         {
+                                                                                                             "node":  "WordPress - Publish Post",
+                                                                                                             "type":  "main",
+                                                                                                             "index":  0
+                                                                                                         }
+                                                                                                     ]
+                                                                                                 ]
+                                                                                    },
+                                              "WordPress - Upload Images":  {
+                                                                                "main":  [
+                                                                                             [
+                                                                                                 {
+                                                                                                     "node":  "Code - Inject Images into Article",
+                                                                                                     "type":  "main",
+                                                                                                     "index":  0
+                                                                                                 }
+                                                                                             ]
+                                                                                         ]
+                                                                            },
+                                              "Code - Prepare Images":  {
+                                                                            "main":  [
+                                                                                         [
+                                                                                             {
+                                                                                                 "node":  "HTTP Request - Download Images",
+                                                                                                 "type":  "main",
+                                                                                                 "index":  0
+                                                                                             }
+                                                                                         ]
+                                                                                     ]
+                                                                        },
+                                              "Merge - Wait For All Images":  {
+                                                                                  "main":  [
+                                                                                               [
+                                                                                                   {
+                                                                                                       "node":  "Code - Prepare Images",
+                                                                                                       "type":  "main",
+                                                                                                       "index":  0
+                                                                                                   }
+                                                                                               ]
+                                                                                           ]
+                                                                              },
+                                              "Runware - Inline Image 5":  {
+                                                                               "main":  [
+                                                                                            [
+                                                                                                {
+                                                                                                    "node":  "Merge - Wait For All Images",
+                                                                                                    "type":  "main",
+                                                                                                    "index":  5
+                                                                                                }
+                                                                                            ]
+                                                                                        ]
+                                                                           },
+                                              "Runware - Inline Image 4":  {
+                                                                               "main":  [
+                                                                                            [
+                                                                                                {
+                                                                                                    "node":  "Merge - Wait For All Images",
+                                                                                                    "type":  "main",
+                                                                                                    "index":  4
+                                                                                                }
+                                                                                            ]
+                                                                                        ]
+                                                                           },
+                                              "Runware - Inline Image 3":  {
+                                                                               "main":  [
+                                                                                            [
+                                                                                                {
+                                                                                                    "node":  "Merge - Wait For All Images",
+                                                                                                    "type":  "main",
+                                                                                                    "index":  3
+                                                                                                }
+                                                                                            ]
+                                                                                        ]
+                                                                           },
+                                              "Runware - Inline Image 2":  {
+                                                                               "main":  [
+                                                                                            [
+                                                                                                {
+                                                                                                    "node":  "Merge - Wait For All Images",
+                                                                                                    "type":  "main",
+                                                                                                    "index":  2
+                                                                                                }
+                                                                                            ]
+                                                                                        ]
+                                                                           },
+                                              "Runware - Inline Image 1":  {
+                                                                               "main":  [
+                                                                                            [
+                                                                                                {
+                                                                                                    "node":  "Merge - Wait For All Images",
+                                                                                                    "type":  "main",
+                                                                                                    "index":  1
+                                                                                                }
+                                                                                            ]
+                                                                                        ]
+                                                                           },
+                                              "Runware - Featured Image":  {
+                                                                               "main":  [
+                                                                                            [
+                                                                                                {
+                                                                                                    "node":  "Merge - Wait For All Images",
+                                                                                                    "type":  "main",
+                                                                                                    "index":  0
+                                                                                                }
+                                                                                            ]
+                                                                                        ]
+                                                                           },
+                                              "Code - Parse Article":  {
+                                                                           "main":  [
+                                                                                        [
+                                                                                            {
+                                                                                                "node":  "Runware - Inline Image 5",
+                                                                                                "type":  "main",
+                                                                                                "index":  0
+                                                                                            },
+                                                                                            {
+                                                                                                "node":  "Runware - Inline Image 4",
+                                                                                                "type":  "main",
+                                                                                                "index":  0
+                                                                                            },
+                                                                                            {
+                                                                                                "node":  "Runware - Inline Image 3",
+                                                                                                "type":  "main",
+                                                                                                "index":  0
+                                                                                            },
+                                                                                            {
+                                                                                                "node":  "Runware - Inline Image 2",
+                                                                                                "type":  "main",
+                                                                                                "index":  0
+                                                                                            },
+                                                                                            {
+                                                                                                "node":  "Runware - Inline Image 1",
+                                                                                                "type":  "main",
+                                                                                                "index":  0
+                                                                                            },
+                                                                                            {
+                                                                                                "node":  "Runware - Featured Image",
+                                                                                                "type":  "main",
+                                                                                                "index":  0
+                                                                                            }
+                                                                                        ]
+                                                                                    ]
+                                                                       },
+                                              "Gemini - Generate Article":  {
+                                                                                "main":  [
+                                                                                             [
+                                                                                                 {
+                                                                                                     "node":  "Code - Parse Article",
+                                                                                                     "type":  "main",
+                                                                                                     "index":  0
+                                                                                                 }
+                                                                                             ]
+                                                                                         ]
+                                                                            },
+                                              "Code - Select Keyword":  {
+                                                                            "main":  [
+                                                                                         [
+                                                                                             {
+                                                                                                 "node":  "Gemini - Generate Article",
+                                                                                                 "type":  "main",
+                                                                                                 "index":  0
+                                                                                             }
+                                                                                         ]
+                                                                                     ]
+                                                                        },
+                                              "Gemini - Generate Topic":  {
+                                                                              "main":  [
+                                                                                           [
+                                                                                               {
+                                                                                                   "node":  "Code - Select Keyword",
+                                                                                                   "type":  "main",
+                                                                                                   "index":  0
+                                                                                               }
+                                                                                           ]
+                                                                                       ]
+                                                                          },
+                                              "IF - Record Found?":  {
+                                                                         "main":  [
+                                                                                      [
+                                                                                          {
+                                                                                              "node":  "Code - Select Keyword",
+                                                                                              "type":  "main",
+                                                                                              "index":  0
+                                                                                          }
+                                                                                      ],
+                                                                                      [
+                                                                                          {
+                                                                                              "node":  "Gemini - Generate Topic",
+                                                                                              "type":  "main",
+                                                                                              "index":  0
+                                                                                          }
+                                                                                      ]
+                                                                                  ]
+                                                                     },
+                                              "Airtable - Get Pending Keyword":  {
+                                                                                     "main":  [
+                                                                                                  [
+                                                                                                      {
+                                                                                                          "node":  "IF - Record Found?",
+                                                                                                          "type":  "main",
+                                                                                                          "index":  0
+                                                                                                      }
+                                                                                                  ]
+                                                                                              ]
+                                                                                 },
+                                              "Code - Determine Rotation":  {
+                                                                                "main":  [
+                                                                                             [
+                                                                                                 {
+                                                                                                     "node":  "Airtable - Get Pending Keyword",
+                                                                                                     "type":  "main",
+                                                                                                     "index":  0
+                                                                                                 }
+                                                                                             ]
+                                                                                         ]
+                                                                            },
+                                              "Airtable - Get Last Published":  {
+                                                                                    "main":  [
+                                                                                                 [
+                                                                                                     {
+                                                                                                         "node":  "Code - Determine Rotation",
+                                                                                                         "type":  "main",
+                                                                                                         "index":  0
+                                                                                                     }
+                                                                                                 ]
+                                                                                             ]
+                                                                                },
+                                              "Schedule Trigger":  {
+                                                                       "main":  [
+                                                                                    [
+                                                                                        {
+                                                                                            "node":  "Airtable - Get Last Published",
+                                                                                            "type":  "main",
+                                                                                            "index":  0
+                                                                                        }
+                                                                                    ]
+                                                                                ]
+                                                                   },
+                                              "Edit Image - Resize \u0026 WebP":  {
+                                                                                      "main":  [
+                                                                                                   [
+                                                                                                       {
+                                                                                                           "node":  "WordPress - Upload Images",
+                                                                                                           "type":  "main",
+                                                                                                           "index":  0
+                                                                                                       }
+                                                                                                   ]
+                                                                                               ]
+                                                                                  },
+                                              "HTTP Request - Download Images":  {
+                                                                                     "main":  [
+                                                                                                  [
+                                                                                                      {
+                                                                                                          "node":  "Edit Image - Resize \u0026 WebP",
+                                                                                                          "type":  "main",
+                                                                                                          "index":  0
+                                                                                                      }
+                                                                                                  ]
+                                                                                              ]
+                                                                                 }
+                                          },
+                          "authors":  "Mohd Akeel",
+                          "name":  null,
+                          "description":  null,
+                          "autosaved":  false,
+                          "workflowPublishHistory":  [
+                                                         {
+                                                             "createdAt":  "2026-04-24T16:35:15.637Z",
+                                                             "id":  504,
+                                                             "workflowId":  "9KEpJyOEQCMYgosb",
+                                                             "versionId":  "f4581b7a-6b7f-4081-94cd-9808f4a7620a",
+                                                             "event":  "activated",
+                                                             "userId":  "7e61910d-4a54-4e86-87e2-33245d2d05d8"
+                                                         },
+                                                         {
+                                                             "createdAt":  "2026-04-24T16:35:15.617Z",
+                                                             "id":  503,
+                                                             "workflowId":  "9KEpJyOEQCMYgosb",
+                                                             "versionId":  "f4581b7a-6b7f-4081-94cd-9808f4a7620a",
+                                                             "event":  "deactivated",
+                                                             "userId":  "7e61910d-4a54-4e86-87e2-33245d2d05d8"
+                                                         }
+                                                     ]
+                      }
+}

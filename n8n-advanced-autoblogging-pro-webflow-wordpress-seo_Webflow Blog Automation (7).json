@@ -1,0 +1,946 @@
+{
+  "name": "Webflow Blog Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "efb97a2a-27ae-475e-9d5e-fa2e0ddc16ea",
+      "name": "Flow 1 Weekly Title Generator",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2688,
+        -112
+      ],
+      "notes": "Fires every Monday at 8:00 AM."
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "12o5bfBfFz_DaCFvmIo5kKkvL_nZqJhi4AteCD1QHiCM",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Webflow Blog Pipeline",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "25a9a7d9-cef2-43ff-a448-1257a5687771",
+      "name": "Get All Rows Keywords",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -2448,
+        -112
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "plUzKc6s3wUxbrNa",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const KEYWORD_COL='Keyword',TITLE_APPROVED_COL='Title Approved';const items=$input.all();let targetItem=null,rowIndex=2;for(const item of items){const row=item.json,keyword=(row[KEYWORD_COL]||'').toString().trim(),approved=(row[TITLE_APPROVED_COL]||'').toString().trim().toUpperCase();if(keyword!==''&&approved===''){targetItem={json:{...row,_rowNumber:rowIndex,_keyword:keyword,_found:true}};break;}rowIndex++;}if(!targetItem){return[{json:{_found:false,_message:'No pending keyword rows found this week.'}}];}return[targetItem];"
+      },
+      "id": "b5922452-1275-431b-a86e-5c3c8ae32818",
+      "name": "Find Next Keyword Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2208,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-keyword-found",
+              "leftValue": "={{ $json._found }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "97a9a8fa-d3f0-4ff0-bf06-b14ba77863e4",
+      "name": "Keyword Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -1968,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-4o",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are an expert German SEO blog strategist..."
+            },
+            {
+              "content": "=Generieren Sie genau 10 einzigartige..."
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 1000,
+          "temperature": 0.8
+        },
+        "requestOptions": {}
+      },
+      "id": "4edea365-cf6d-4b49-b7aa-3e6ef4396a80",
+      "name": "Generate Title Suggestions",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        -1728,
+        -176
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "GrXSE5lKB3rsTBWP",
+          "name": "OpenAi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResponse=$json.message?.content||$json.content||$json.text||'';const cleanedTitles=aiResponse.split('\\n').map(line=>line.replace(/^\\d+[\\.\\)\\-]\\s*/,'').trim()).filter(line=>line.length>10).join('\\n');const rowData=$('Find Next Keyword Row').item.json;return[{json:{...rowData,_generatedTitles:cleanedTitles,_rawAiResponse:aiResponse}}];"
+      },
+      "id": "034c396d-2f22-4187-82fe-d0506a402566",
+      "name": "Format Titles Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1488,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "12o5bfBfFz_DaCFvmIo5kKkvL_nZqJhi4AteCD1QHiCM",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Webflow Blog Pipeline",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Keyword": "={{ $json._keyword }}",
+            "Title Suggestions": "={{ $json._generatedTitles }}"
+          },
+          "matchingColumns": [
+            "Keyword"
+          ],
+          "schema": [
+            {
+              "id": "Keyword",
+              "displayName": "Keyword",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Title Suggestions",
+              "displayName": "Title Suggestions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "bafbed02-ba80-4836-a0fb-2b7f8e5aa967",
+      "name": "Save Titles to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -1248,
+        -176
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "plUzKc6s3wUxbrNa",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "09064282-1673-4682-8318-da02e6c36b49",
+      "name": "No Keyword Stop",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1728,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "e91a4490-16ed-44c6-bbad-4bc81aac2133",
+      "name": "Flow 2 Daily Article Publisher",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2672,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "12o5bfBfFz_DaCFvmIo5kKkvL_nZqJhi4AteCD1QHiCM",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Webflow Blog Pipeline",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "58968f18-5a35-439f-bac2-185489c6b42f",
+      "name": "Get All Rows Approval Check",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -2432,
+        496
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "plUzKc6s3wUxbrNa",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const TITLE_APPROVED_COL='Title Approved',ARTICLE_STATUS_COL='Article Status',FINAL_TITLE_COL='Final Title',KEYWORD_COL='Keyword';const items=$input.all();let targetItem=null,rowIndex=2;for(const item of items){const row=item.json,approved=(row[TITLE_APPROVED_COL]||'').toString().trim().toUpperCase(),status=(row[ARTICLE_STATUS_COL]||'').toString().trim().toUpperCase(),title=(row[FINAL_TITLE_COL]||'').toString().trim(),keyword=(row[KEYWORD_COL]||'').toString().trim();if(approved==='YES'&&(status===''||status==='PENDING')&&title!==''){targetItem={json:{...row,_rowNumber:rowIndex,_finalTitle:title,_keyword:keyword,_found:true}};break;}rowIndex++;}if(!targetItem){return[{json:{_found:false,_message:'No approved + pending articles found today.'}}];}return[targetItem];"
+      },
+      "id": "cc00dbb3-df81-4172-ada5-b88b6faba55c",
+      "name": "Find Approved and Pending Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2192,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-approved-found",
+              "leftValue": "={{ $json._found }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dd6c1168-e258-4b7c-8c03-c7a19d08e26b",
+      "name": "Approved Row Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -1952,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.webflow.com/v2/collections/68ce6e03c6339d7c36e9bcf8/items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 860689508b3838c0e71fa73a1005908169ef84c090aed192fef8fba91e0150db"
+            },
+            {
+              "name": "accept-version",
+              "value": "2.0.0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6d573602-4a82-4a7d-b938-887c82088896",
+      "name": "Fetch Categories",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -1712,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.webflow.com/v2/collections/68c6826a021d47e15c65a4d4/items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 860689508b3838c0e71fa73a1005908169ef84c090aed192fef8fba91e0150db"
+            },
+            {
+              "name": "accept-version",
+              "value": "1.0.0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "73bef134-392e-49f2-8b9e-9df24f3bedb8",
+      "name": "Fetch Recent Posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -1472,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepare Context: Categories & Recent Posts\n// 1. Format Categories list for AI prompt\n// 2. Format Recent Posts for 'Read Also' selection\n\nconst categoriesRaw = $('Fetch Categories').all();\nconst postsRaw = $('Fetch Recent Posts').first().json.items || [];\n\n// Process Categories\nconst categories = categoriesRaw.map(item => {\n    const id = item.json.id;\n    const name = item.json.fieldData?.name || 'Unknown';\n    return `- ${name} (ID: ${id})`;\n}).join('\\n');\n\n// Process Recent Posts (Title + Slug)\nconst existingPosts = postsRaw.map(p => {\n    const title = p.fieldData?.name || 'No Title';\n    const slug = p.fieldData?.slug || '';\n    const url = `https://gotzky-immobilien.webflow.io/blog-page/${slug}`;\n    return `- Title: \"${title}\" | URL: ${url}`;\n}).slice(0, 40).join('\\n');\n\nreturn [{\n    json: {\n        _categoriesContext: categories,\n        _internalLinksContext: existingPosts,\n        _approvedRow: $('Approved Row Found').item.json\n    }\n}];"
+      },
+      "id": "f79bdb0f-2064-4e78-aead-0d77c2c121a6",
+      "name": "Prepare Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1232,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-4o",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are an expert German SEO Content Writer for 'Götzky Immobilien'. \n\nGoal: Write a human-like, high-quality, long-form article (2000-3000 words).\n\nSTYLE GUIDE:\n- **Human Touch**: Use varied sentence lengths. Use rhetorical questions. Be engaging, not robotic. Use 'Burstiness' and 'Perplexity'.\n- **Structure**: Deep dive. Use H2, H3, H4. Short paragraphs.\n- **Links**: Naturally weave internal links into paragraphs. Do NOT dump them at the end.\n- **Category**: Match keyword to: Finanzierung, Verkauf, Kauf, or Marktentwicklungen.\n\nOutput JSON ONLY: { \"articleHTML\": \"...\", \"categoryId\": \"...\" }"
+            },
+            {
+              "content": "=**Context Data**:\nCategories:\n{{ $('Prepare Context').item.json._categoriesContext }}\n\nExisting Blog Posts (Title | URL):\n{{ $('Prepare Context').item.json._internalLinksContext }}\n\n**Task**:\nWrite an article for Keyword: \"{{ $('Prepare Context').item.json._approvedRow._keyword }}\"\nTitle: \"{{ $('Prepare Context').item.json._approvedRow._finalTitle }}\"\n\n**Requirements**:\n1. **Length**: STRICTLY 2000 - 3000 words. Comprehensive guide.\n2. **Language**: German Only (Deutsch).\n3. **Formatting**: **Compact HTML**. Do NOT add extra spacing or `<br>` tags between headings (h2, h3) and paragraphs. Keep visual density high.\n   - Use `<h2>Heading</h2><p>Content...</p>` (No line breaks in between).\n4. **Internal Linking**: Insert 4-5 links from 'Existing Blog Posts' **inside the body paragraphs**.\n5. **Outbound Links**: Insert 4-5 links to reputable German sites.\n6. **Category Selection**: Mandatory ID selection from list. Fallback to first if unsure.\n7. **Read Also Section**: MANDATORY. At the very end, append this exact HTML:\n   `<hr><h3>Das könnte Sie auch interessieren:</h3><ul><li><a href=\"URL1\">EXACT_TITLE_1</a></li><li><a href=\"URL2\">EXACT_TITLE_2</a></li><li><a href=\"URL3\">EXACT_TITLE_3</a></li></ul>`\n   - You MUST pick 3 link pairings from 'Existing Blog Posts'.\n\nReturn JSON: { \"articleHTML\": \"<html content>\", \"categoryId\": \"<selected_id>\" }"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 10000,
+          "temperature": 0.7
+        },
+        "requestOptions": {}
+      },
+      "id": "0b48e2bf-45c3-4830-b792-d365bf5396c3",
+      "name": "Generate Article",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        -1712,
+        208
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "GrXSE5lKB3rsTBWP",
+          "name": "OpenAi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-4o",
+        "prompt": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a German SEO metadata specialist. Always respond in valid JSON format only — no markdown, no code fences, no extra text."
+            },
+            {
+              "content": "=Generate SEO metadata for a German Real Estate Article:\n\n**Title:** {{ $('Prepare Context').item.json._approvedRow._finalTitle }}\n**Keyword:** {{ $('Prepare Context').item.json._approvedRow._keyword }}\n\nReturn JSON with: \n\"metaTitle\" (German, under 60 chars), \n\"metaDescription\" (German, 150-160 chars), \n\"slug\" (German, lowercase, hyphenated, max 6 words), \n\"excerpt\" (German, 2-3 sentences).\n\nReturn ONLY the JSON object, nothing else"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 400,
+          "temperature": 0.4
+        },
+        "requestOptions": {}
+      },
+      "id": "8c717f80-2d77-44e6-830a-df67f417e46b",
+      "name": "Generate SEO Meta",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        -1472,
+        208
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "GrXSE5lKB3rsTBWP",
+          "name": "OpenAi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const approvedRow=$('Prepare Context').item.json._approvedRow;const categoriesContext=$('Prepare Context').item.json._categoriesContext||'';const articleNode=$('Generate Article').item.json;const seoNode=$json;const articleRaw=articleNode.message?.content||articleNode.content||articleNode.text||'{}';const seoRaw=(seoNode.message?.content||seoNode.content||seoNode.text||'{}');const seoClean=seoRaw.replace(/```json\\s*/gi,'').replace(/```\\s*/g,'').trim();const articleClean=articleRaw.replace(/```json\\s*/gi,'').replace(/```\\s*/g,'').trim();let seo={metaTitle:approvedRow._finalTitle,metaDescription:'',slug:'',excerpt:''};let articleData={articleHTML:'',categoryId:''};try{seo={...seo,...JSON.parse(seoClean)};}catch(e){console.warn('SEO parse error:',e.message);}try{articleData={...articleData,...JSON.parse(articleClean)};}catch(e){console.warn('Article parse error:',e.message);articleData.articleHTML=articleClean;}let finalCatId=articleData.categoryId;if(finalCatId&&!/^[a-f0-9]{24}$/i.test(finalCatId)){// Try to find ID by Name in context\nconst contextLines=categoriesContext.split('\\n');const cleanName=finalCatId.trim().toLowerCase().replace(/[^a-z0-9]/g,'');for(const line of contextLines){if(line.toLowerCase().includes(cleanName)){const idMatch=line.match(/\\(ID:\\s*([a-f0-9]{24})\\)/i);if(idMatch){finalCatId=idMatch[1];break;}}}}// If still invalid, try to find ANY first ID from context as mandatory fallback\nif(!finalCatId||!/^[a-f0-9]{24}$/i.test(finalCatId)){const firstIdMatch=categoriesContext.match(/\\(ID:\\s*([a-f0-9]{24})\\)/i);if(firstIdMatch)finalCatId=firstIdMatch[1];}const slugSource=seo.slug||approvedRow._finalTitle;const safeSlug=slugSource.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9\\s-]/g,'').replace(/\\s+/g,'-').replace(/-+/g,'-').substring(0,80);return[{json:{_rowNumber:approvedRow._rowNumber,_finalTitle:approvedRow._finalTitle,_keyword:approvedRow._keyword,_articleHTML:articleData.articleHTML,_categoryId:finalCatId,_metaTitle:seo.metaTitle,_metaDescription:seo.metaDescription,_slug:safeSlug,_excerpt:seo.excerpt,_found:true}}];"
+      },
+      "id": "f6a61c3d-058e-41ec-be4a-bcb45f4122be",
+      "name": "Merge Article and SEO",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1184,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/images/generations",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"dall-e-3\",\n  \"prompt\": \"Create a professional, modern, high-quality blog featured image for the German article: \\\"{{ $json._finalTitle }}\\\". Visual style: Photorealistic or high-quality digital art, relevant to the real estate topic. Text Policy: PREFERABLY NO TEXT (pure imagery is safer). However, IF you choose to include text (like a heading), it MUST be the EXACT German title words: \\\"{{ $json._finalTitle }}\\\". Do NOT use English words. If you cannot render the German text perfectly, use NO text at all.\",\n  \"n\": 1,\n  \"size\": \"1792x1024\",\n  \"quality\": \"hd\",\n  \"style\": \"natural\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "ad6a0a35-e1e5-4684-bec0-15df0a83bd3e",
+      "name": "Generate Featured Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -992,
+        384
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "GrXSE5lKB3rsTBWP",
+          "name": "OpenAi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract the DALL-E image URL and pass all data through\nconst response = $json;\nconst mergedData = $('Merge Article and SEO').item.json;\n\nlet imageUrl = '';\nif (response?.data?.[0]?.url) {\n  imageUrl = response.data[0].url;\n} else if (response?.url) {\n  imageUrl = response.url;\n} else {\n  const str = JSON.stringify(response);\n  const match = str.match(/https:\\/\\/[^\\\"\\s]+/);\n  if (match) imageUrl = match[0];\n}\n\nif (!imageUrl) {\n  throw new Error('Could not find image URL in DALL-E response');\n}\n\nconsole.log('DALL-E image URL found:', imageUrl.substring(0, 80));\n\nreturn [{\n  json: {\n    ...mergedData,\n    _imageUrl: imageUrl\n  }\n}];"
+      },
+      "id": "d16cba18-7cb2-40f0-a71f-6d200d3665c7",
+      "name": "Extract Image URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -752,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build Webflow CMS item using the DALL-E image URL directly\n// Webflow auto-downloads images from URLs and re-hosts them on its CDN\nconst data = $json;\nconst imageUrl = data._imageUrl;\n\n// WEBFLOW FIELD SLUGS\nconst FIELD_NAME        = 'name';\nconst FIELD_SLUG        = 'slug';\nconst FIELD_IMAGE       = 'image';\nconst FIELD_HEADING     = 'heading';\nconst FIELD_SUBHEADING  = 'subheading';\nconst FIELD_BODY        = 'verstehen-der-hypothekenarten-2';\nconst FIELD_DATE        = 'date';\nconst FIELD_FILTERS     = 'filters'; // Categories Reference Field\n\nconst fieldData = {};\nfieldData[FIELD_NAME]       = data._finalTitle;\nfieldData[FIELD_SLUG]       = data._slug;\nfieldData[FIELD_HEADING]    = data._metaTitle || data._finalTitle;\nfieldData[FIELD_SUBHEADING] = data._excerpt || data._metaDescription || '';\nfieldData[FIELD_BODY]       = data._articleHTML;\nfieldData[FIELD_DATE]       = new Date().toISOString();\n\n// Map Category ID if available and valid 24-char hex string\nif (data._categoryId && /^[a-f0-9]{24}$/i.test(data._categoryId)) {\n    fieldData[FIELD_FILTERS] = data._categoryId;\n} else {\n    console.log('WARNING: Skipping Category mapping. ID invalid or missing (Must be 24-char hex):', data._categoryId);\n}\n\nif (imageUrl) {\n  fieldData[FIELD_IMAGE] = { url: imageUrl };\n  console.log('Image URL set for Webflow:', imageUrl.substring(0, 80));\n} else {\n  console.log('WARNING: No image URL available');\n}\n\nreturn [{\n  json: {\n    _rowNumber:  data._rowNumber,\n    _finalTitle: data._finalTitle,\n    _keyword:    data._keyword,\n    _slug:       data._slug,\n    _imageUrl:   imageUrl,\n    _categoryId: data._categoryId,\n    _fieldData:  fieldData\n  }\n}];"
+      },
+      "id": "950e8526-9b5f-4901-a273-f9871301cb58",
+      "name": "Prepare Webflow Item Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        384
+      ],
+      "notes": "Passes DALL-E image URL directly. Webflow auto-downloads and re-hosts the image on its CDN."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.webflow.com/v2/collections/68c6826a021d47e15c65a4d4/items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "accept",
+              "value": "application/json"
+            },
+            {
+              "name": "accept-version",
+              "value": "2.0.0"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer 860689508b3838c0e71fa73a1005908169ef84c090aed192fef8fba91e0150db"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"isArchived\": false,\n  \"isDraft\": true,\n  \"fieldData\": {{ JSON.stringify($json._fieldData) }}\n}",
+        "options": {
+          "response": {}
+        }
+      },
+      "id": "84f35e10-96ce-4c37-b749-91fd1394cd95",
+      "name": "Create Webflow Draft Item",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -272,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const webflowResponse=$json;const priorData=$('Prepare Webflow Item Data').item.json;const itemId=webflowResponse?.id||webflowResponse?.data?.id||'unknown';const itemSlug=webflowResponse?.fieldData?.slug||priorData._slug||'';const editorUrl='https://webflow.com/design/68b5d5548c1c4a46ee976ffd/page/68c6826a021d47e15c65a4d4/item/'+itemId;return[{json:{_rowNumber:priorData._rowNumber,_finalTitle:priorData._finalTitle,_keyword:priorData._keyword,_itemId:itemId,_itemSlug:itemSlug,_draftUrl:editorUrl,_rawResponse:webflowResponse}}];"
+      },
+      "id": "767ae834-d91d-4383-bd6a-2cef6eb25846",
+      "name": "Extract Draft Item URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "12o5bfBfFz_DaCFvmIo5kKkvL_nZqJhi4AteCD1QHiCM",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Webflow Blog Pipeline",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Keyword": "={{ $json._keyword }}",
+            "Article Status": "Draft Ready",
+            "Draft Link": "={{ $json._draftUrl }}",
+            "Webflow Item ID": "={{ $json._itemId }}"
+          },
+          "matchingColumns": [
+            "Keyword"
+          ],
+          "schema": [
+            {
+              "id": "Keyword",
+              "displayName": "Keyword",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Article Status",
+              "displayName": "Article Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": false,
+              "type": "string"
+            },
+            {
+              "id": "Draft Link",
+              "displayName": "Draft Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": false,
+              "type": "string"
+            },
+            {
+              "id": "Webflow Item ID",
+              "displayName": "Webflow Item ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": false,
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "id": "17ff1c7c-64ea-46e0-a145-537a23a211de",
+      "name": "Update Sheet Draft Ready",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        208,
+        384
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "plUzKc6s3wUxbrNa",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "df2cc2e2-4c26-45bf-a800-822f7bcfb2a1",
+      "name": "No Approval Stop",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1712,
+        656
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Flow 1 Weekly Title Generator": {
+      "main": [
+        [
+          {
+            "node": "Get All Rows Keywords",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Rows Keywords": {
+      "main": [
+        [
+          {
+            "node": "Find Next Keyword Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Next Keyword Row": {
+      "main": [
+        [
+          {
+            "node": "Keyword Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keyword Found": {
+      "main": [
+        [
+          {
+            "node": "Generate Title Suggestions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Keyword Stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Title Suggestions": {
+      "main": [
+        [
+          {
+            "node": "Format Titles Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Titles Output": {
+      "main": [
+        [
+          {
+            "node": "Save Titles to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flow 2 Daily Article Publisher": {
+      "main": [
+        [
+          {
+            "node": "Get All Rows Approval Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Rows Approval Check": {
+      "main": [
+        [
+          {
+            "node": "Find Approved and Pending Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Approved and Pending Row": {
+      "main": [
+        [
+          {
+            "node": "Approved Row Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved Row Found": {
+      "main": [
+        [
+          {
+            "node": "Fetch Categories",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Approval Stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Categories": {
+      "main": [
+        [
+          {
+            "node": "Fetch Recent Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Recent Posts": {
+      "main": [
+        [
+          {
+            "node": "Prepare Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Context": {
+      "main": [
+        [
+          {
+            "node": "Generate Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Article": {
+      "main": [
+        [
+          {
+            "node": "Generate SEO Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate SEO Meta": {
+      "main": [
+        [
+          {
+            "node": "Merge Article and SEO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Article and SEO": {
+      "main": [
+        [
+          {
+            "node": "Generate Featured Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Featured Image": {
+      "main": [
+        [
+          {
+            "node": "Extract Image URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Image URL": {
+      "main": [
+        [
+          {
+            "node": "Prepare Webflow Item Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Webflow Item Data": {
+      "main": [
+        [
+          {
+            "node": "Create Webflow Draft Item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Webflow Draft Item": {
+      "main": [
+        [
+          {
+            "node": "Extract Draft Item URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Draft Item URL": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet Draft Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "eb5a3961-ea38-4e37-aa09-1fd558f2d999",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "15ef9f2756e0d0c60120bb2d2c15459450af61a9dfab276779777ae44748e169"
+  },
+  "id": "3IW32QxApyzielVp",
+  "tags": []
+}

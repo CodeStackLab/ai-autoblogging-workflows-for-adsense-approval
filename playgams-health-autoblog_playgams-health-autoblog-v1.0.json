@@ -1,0 +1,520 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "cronExpression", "expression": "0 9 * * *" }] }
+      },
+      "id": "de7e4233-5cb0-487b-a88a-fc6d4cd6b905",
+      "name": "Morning Trigger 9AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [27904, 1792]
+    },
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "cronExpression", "expression": "0 16 * * *" }] }
+      },
+      "id": "6d4fc31e-3c4a-468c-a0d2-8dd5b47d969e",
+      "name": "Evening Trigger 4PM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [27904, 1984]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { slot: 'morning', timestamp: new Date().toISOString() } }];"
+      },
+      "id": "44f299f6-ed3c-4ec8-97c9-e48f75c577f4",
+      "name": "Set Slot Morning",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [28128, 1792]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { slot: 'evening', timestamp: new Date().toISOString() } }];"
+      },
+      "id": "0adbb58a-3f59-4ead-8c43-7da6990087d2",
+      "name": "Set Slot Evening",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [28128, 1984]
+    },
+    {
+      "parameters": {
+        "jsCode": "const EXPIRY_DATE = new Date('2027-03-20T00:00:00Z');\nconst now = new Date();\nconst daysLeft = Math.ceil((EXPIRY_DATE - now) / (1000 * 60 * 60 * 24));\nif (now >= EXPIRY_DATE) throw new Error('🔴 LICENCE EXPIRED — playgams.com');\nconst shouldSendEmail = daysLeft <= 365 && (daysLeft % 7 === 0 || daysLeft === 1);\nlet urgencyLabel = '📅 Annual Reminder';\nif (daysLeft <= 1) urgencyLabel = '🔴 FINAL WARNING!';\nelse if (daysLeft <= 7) urgencyLabel = '🔴 URGENT — 1 Week Left!';\nelse if (daysLeft <= 30) urgencyLabel = '🟠 1 Month Left';\nelse if (daysLeft <= 90) urgencyLabel = '🟡 3 Months Left';\nelse if (daysLeft <= 180) urgencyLabel = '🔵 6 Months Left';\nreturn [{ json: { _licenceValid: true, _daysRemaining: daysLeft, _sendEmail: shouldSendEmail, _urgencyLabel: urgencyLabel, slot: $input.first().json.slot || 'unknown' } }];"
+      },
+      "id": "a56b4d37-3f58-4fd5-bbb6-374354ca24ec",
+      "name": "🔐 Licence Expiry Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [28352, 1888]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [{ "id": "ec1", "leftValue": "={{ $json._sendEmail }}", "rightValue": true, "operator": { "type": "boolean", "operation": "true" } }],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "63ba368d-031c-4f6a-b20d-44c1c199a8b1",
+      "name": "Should Send Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [28576, 1888]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.brevo.com/v3/smtp/email",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "api-key", "value": "xsmtpsib-YOUR-API-KEY" }, { "name": "Content-Type", "value": "application/json" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ sender: { name: 'playgams.com Blog', email: 'seocarehub@gmail.com' }, to: [{ email: 'pavel@xonefy.com', name: 'Pavel' }], subject: '⚠️ ' + $('🔐 Licence Expiry Check').item.json._urgencyLabel + ' — ' + $('🔐 Licence Expiry Check').item.json._daysRemaining + ' days left', htmlContent: '<p>Licence expires in <strong>' + $('🔐 Licence Expiry Check').item.json._daysRemaining + ' days</strong>. Renew: rankwriter2020@gmail.com | WA: +918090320322</p>' }) }}",
+        "options": { "timeout": 15000 }
+      },
+      "id": "48dca676-7fd6-4416-8e64-6dc632db531e",
+      "name": "📧 Email Buyer (Brevo)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [28800, 1744]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.brevo.com/v3/smtp/email",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "api-key", "value": "xsmtpsib-YOUR-API-KEY" }, { "name": "Content-Type", "value": "application/json" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ sender: { name: 'n8n System', email: 'seocarehub@gmail.com' }, to: [{ email: 'rankwriter2020@gmail.com', name: 'You' }], subject: '🔔 CLIENT ALERT — ' + $('🔐 Licence Expiry Check').item.json._urgencyLabel, htmlContent: '<p>playgams.com licence: <strong>' + $('🔐 Licence Expiry Check').item.json._daysRemaining + ' days left</strong>. Contact pavel@xonefy.com.</p>' }) }}",
+        "options": { "timeout": 15000 }
+      },
+      "id": "9104ee23-0517-4e79-8890-4fdfed9f6c7e",
+      "name": "📧 Alert Owner (Brevo)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [28800, 2032]
+    },
+    {
+      "parameters": { "mode": "passThrough" },
+      "id": "f403edd3-add9-40cb-b353-1c001ff12736",
+      "name": "Continue Workflow",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [29024, 1744]
+    },
+    {
+      "parameters": { "url": "https://trends.google.com/trending/rss?geo=US&hl=en-US", "options": {} },
+      "id": "81bbce79-5293-4719-9d0b-14f1036fd830",
+      "name": "Fetch Google Trends RSS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [29248, 1824]
+    },
+    {
+      "parameters": {
+        "jsCode": "const STATIC_USED_TOPICS_KEY = 'usedHealthTopics';\nconst STATIC_ARTICLE_COUNT_KEY = 'articlePublishCount';\nconst rawXml = $json.data || $json.body || '';\nconst slotData = $input.first().json;\nconst itemMatches = rawXml.match(/<item>([\\s\\S]*?)<\\/item>/g) || [];\nconst keywords = ['health','diet','fitness','wellness','nutrition','medicine','weight','mental','disease','treatment','exercise','vitamin','sleep','cancer','diabetes','heart','skin','anxiety','depression','pregnancy'];\nconst healthTrends = itemMatches.map(item => {\n  const title = (item.match(/<title><!\\[CDATA\\[([^\\]]+)\\]\\]><\\/title>/) || [])[1] || '';\n  const snippet = (item.match(/<description><!\\[CDATA\\[([^\\]]+)\\]\\]><\\/description>/) || [])[1] || '';\n  return { title, snippet: snippet.replace(/<[^>]*>/g,' ').trim() };\n}).filter(t => keywords.some(kw => t.title.toLowerCase().includes(kw) || t.snippet.toLowerCase().includes(kw)));\nconst today = new Date().toISOString().slice(0,10);\nlet usedMap = {};\ntry { usedMap = JSON.parse($getWorkflowStaticData('global')[STATIC_USED_TOPICS_KEY] || '{}'); } catch(e) {}\nconst cutoff = new Date(); cutoff.setDate(cutoff.getDate()-30);\nObject.keys(usedMap).forEach(d => { if (d < cutoff.toISOString().slice(0,10)) delete usedMap[d]; });\nconst allUsedTopics = Object.values(usedMap).flat();\nconst freshTrends = healthTrends.filter(t => !allUsedTopics.includes(t.title));\nlet selected, source;\nif (freshTrends.length > 0) { selected = freshTrends[Math.floor(Math.random() * freshTrends.length)]; source = 'google_trends'; }\nelse {\n  const pool = [\n    { title: 'How to Boost Your Immune System Naturally', snippet: 'Natural ways to strengthen immunity.' },\n    { title: 'Best Foods for Heart Health Guide', snippet: 'Cardio-protective foods.' },\n    { title: 'How to Improve Sleep Quality Tonight', snippet: 'Sleep hygiene tips.' },\n    { title: 'Weight Loss Without Dieting Tips', snippet: 'Sustainable weight management.' },\n    { title: 'Managing Anxiety Naturally Proven Techniques', snippet: 'Reduce anxiety naturally.' },\n    { title: 'Intermittent Fasting Complete Beginners Guide', snippet: 'Fasting methods and benefits.' },\n    { title: 'Vitamin D Deficiency Symptoms and Treatment', snippet: 'Signs of low vitamin D.' },\n    { title: 'Back Pain Relief Exercises That Work', snippet: 'Evidence-based back pain exercises.' },\n    { title: 'Gut Health and Microbiome Complete Guide', snippet: 'Probiotics and gut bacteria.' },\n    { title: 'Mental Health Self Care Daily Habits', snippet: 'Daily habits for mental health.' },\n    { title: 'High Blood Pressure Natural Remedies', snippet: 'Lower blood pressure naturally.' },\n    { title: 'Benefits of Yoga for Beginners Guide', snippet: 'Yoga for flexibility and clarity.' },\n    { title: 'Superfoods Evidence Based Nutritional Guide', snippet: 'Science-backed superfoods.' },\n    { title: 'Eye Health Protection Digital Age Tips', snippet: 'Prevent digital eye strain.' },\n    { title: 'Anti Aging Strategies Stay Healthy Guide', snippet: 'Anti-aging tips for longevity.' },\n    { title: 'Sugar Effects on Body Health Truth', snippet: 'Sugar health effects.' },\n    { title: 'Daily Water Intake Hydration Health Guide', snippet: 'Hydration and health tips.' },\n    { title: 'Natural Remedies Cold Flu Science Says', snippet: 'Home remedies for cold and flu.' },\n    { title: 'Joint Health Prevent Arthritis Mobility', snippet: 'Healthy joints through nutrition.' },\n    { title: 'Mindfulness Meditation Beginners Stress Guide', snippet: 'Start meditating to reduce stress.' }\n  ];\n  const fresh = pool.filter(f => !allUsedTopics.includes(f.title));\n  selected = fresh.length > 0 ? fresh[Math.floor(Math.random() * fresh.length)] : pool[Math.floor(Math.random() * pool.length)];\n  source = 'fallback';\n}\nif (!usedMap[today]) usedMap[today] = [];\nif (!usedMap[today].includes(selected.title)) usedMap[today].push(selected.title);\n$getWorkflowStaticData('global')[STATIC_USED_TOPICS_KEY] = JSON.stringify(usedMap);\nlet articleCount = 0;\ntry { articleCount = parseInt($getWorkflowStaticData('global')[STATIC_ARTICLE_COUNT_KEY] || '0'); } catch(e) {}\narticleCount += 1;\n$getWorkflowStaticData('global')[STATIC_ARTICLE_COUNT_KEY] = String(articleCount);\nreturn [{ json: { trendingTopic: selected.title, context: selected.snippet, topicSource: source, slot: slotData.slot, articleCount, includeCTA: (articleCount % 20 === 0) } }];"
+      },
+      "id": "8cd36159-ede8-4a83-be33-feec7f84999c",
+      "name": "Parse & Randomize Trends",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [29472, 1824]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "mistral_api_key", "value": "yk8eMoOCH3MRuSqaWKmjH9q8LlzxSY0j", "type": "string" },
+            { "id": "a2", "name": "unsplash_api_key", "value": "RPvigbxQ-XNDSgrBK3JpOrNy1zWWtZn4KR4RQn86ejk", "type": "string" },
+            { "id": "a3", "name": "wp_url", "value": "https://playgams.com", "type": "string" },
+            { "id": "a4", "name": "wp_user", "value": "pavel@xonefy.com", "type": "string" },
+            { "id": "a5", "name": "wp_app_password", "value": "UhoZ WXWB Az9l 1WHS fltB tKpO", "type": "string" },
+            { "id": "a6", "name": "brevo_api_key", "value": "xsmtpsib-YOUR-API-KEY", "type": "string" },
+            { "id": "a7", "name": "contact_email", "value": "rankwriter2020@gmail.com", "type": "string" },
+            { "id": "a8", "name": "buyer_email", "value": "pavel@xonefy.com", "type": "string" }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "13c881de-a055-4037-9fa9-7770de5d55c6",
+      "name": "⚙️ SETUP",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [29696, 1824]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $json;\nreturn [{ json: {\n  ...cfg,\n  _mistralKey: cfg.mistral_api_key,\n  _unsplashKey: cfg.unsplash_api_key || 'RPvigbxQ-XNDSgrBK3JpOrNy1zWWtZn4KR4RQn86ejk',\n  _wpBase: (cfg.wp_url || 'https://playgams.com').replace(/\\/+$/, ''),\n  _auth: 'Basic ' + Buffer.from(cfg.wp_user + ':' + cfg.wp_app_password).toString('base64'),\n  _brevoKey: cfg.brevo_api_key,\n  _buyerEmail: cfg.buyer_email || 'pavel@xonefy.com',\n  _ownerEmail: cfg.contact_email || 'rankwriter2020@gmail.com'\n} }];"
+      },
+      "id": "035a95c5-528d-4da1-bbf1-e27d367e580b",
+      "name": "Build Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [29920, 1824]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ✅ UPDATED category IDs from playgams.com WordPress\nconst CATEGORIES = [\n  { id: 1,   name: 'Health' },\n  { id: 100, name: 'Alternative Medicine' },\n  { id: 101, name: 'Beauty & Skincare' },\n  { id: 102, name: 'Child Health' },\n  { id: 103, name: 'Diseases & Conditions' },\n  { id: 104, name: 'Fitness & Exercise' },\n  { id: 105, name: 'General Health' },\n  { id: 106, name: 'Health News' },\n  { id: 107, name: 'Lifestyle & Wellness' },\n  { id: 108, name: 'Medical & Treatments' },\n  { id: 109, name: \"Men's Health\" },\n  { id: 110, name: 'Mental Health' },\n  { id: 111, name: 'Preventive Healthcare' },\n  { id: 112, name: 'Sexual Health' },\n  { id: 113, name: \"Women's Health\" }\n];\nreturn CATEGORIES.map(c => ({ json: c }));"
+      },
+      "id": "5d46c14d-7c19-46af-80fd-49cef1aad68b",
+      "name": "Fetch WP Categories",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [30144, 1824]
+    },
+    {
+      "parameters": {
+        "jsCode": "const categories = $input.all().map(i => i.json);\nconst trendData = $(\"Build Config\").first().json;\nconst catString = categories.map(c => `${c.id} = ${c.name}`).join('\\n');\nreturn [{ json: { ...trendData, _catList: catString } }];"
+      },
+      "id": "c76b81fb-b7c3-44e2-b95e-e667fbfef96d",
+      "name": "Format Categories for GPT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [30368, 1824]
+    },
+    {
+      "parameters": {
+        "jsCode": "const topic = $json.trendingTopic;\nconst context = $json.context || '';\nconst catLines = $json._catList.split('\\n').map(l => l.trim()).filter(Boolean);\n\nconst topicClean = topic.replace(/[^a-zA-Z0-9 ]/g,' ').trim();\nconst topicFirst = topicClean.split(' ').slice(0,3).join(' ');\n\n// 3 specific image queries — topic + section context\nconst imgQuery1 = topicFirst + ' health person wellness';\nconst imgQuery2 = topicFirst + ' medical symptoms doctor';\nconst imgQuery3 = topicFirst + ' healthy food nutrition diet';\n\nconst prompt = `You are a professional health writer for playgams.com. Write a complete SEO-optimized health article in English.\n\nTopic: \"${topic}\"\n${context ? `Context: \"${context}\"` : ''}\n\nSTRICT RULES:\n- English only. Natural warm human tone. Conversational, not clinical.\n- Target length: 1000 to 1200 words TOTAL.\n- NO H1 tag. NO promotional text. NO filler. NO placeholders.\n- Use real statistics from WHO, CDC, or peer-reviewed sources.\n- Write for AdSense — safe, informative, family-friendly.\n- Each H2 section: 2-3 solid paragraphs.\n- Write REAL informative content in EVERY section.\n\nOUTPUT — write EXACTLY this structure:\n\nTITLE: [Long-tail SEO title, 8-12 words, specific and compelling]\nCATEGORY: [Single best number from: ${catLines.join(' | ')} — fitness/yoga/gym=104, anxiety/stress/depression=110, disease/cancer/infection=103, surgery/medication=108, prevention/vaccines/screening=111, pregnancy/menopause/hormones=113, testosterone/prostate/erectile=109, child/baby/teen=102, sex/STI/libido=112, skincare/acne/beauty=101, sleep/mindfulness/meditation=107, ayurveda/herbal/holistic=100, health news/research=106, default=105]\nSLUG: [seo-friendly-slug-max-60-chars-no-special-chars]\nMETA: [SEO meta description exactly 130-155 characters]\nTAGS: [tag1],[tag2],[tag3],[tag4],[tag5],[tag6]\nEXCERPT: [2 compelling sentences that make the reader want to click]\n===START===\n\n<p>[Strong opening hook: 2-3 sentences. Address reader pain point about ${topic}. Start with a surprising fact or question.]</p>\n\n<h2>What You Need to Know About ${topicClean}</h2>\n<p>[2-3 sentences: clear definition with a real statistic. Cite WHO/CDC with year.]</p>\n<p>[2-3 sentences: why this matters today. Who is most at risk. Make it feel urgent.]</p>\n\n<h2>Key Causes and Risk Factors</h2>\n<p>[2-3 sentences: top 3-4 causes in plain English. Real examples.]</p>\n<p>[2-3 sentences: lifestyle, diet, and environmental risk factors. Specific habits.]</p>\n\n<h2>Warning Signs and Symptoms to Watch</h2>\n<p>[2-3 sentences: early warning signs most people miss. Very specific symptoms.]</p>\n<p>[2-3 sentences: red flags needing immediate medical attention.]</p>\n\n<h2>Proven Strategies That Actually Work</h2>\n<p>[2-3 sentences: evidence-based strategies 1 and 2. Cite real study or institution.]</p>\n<p>[2-3 sentences: strategies 3 and 4. Practical steps reader can start today.]</p>\n<ul>\n<li><strong>[Specific action 1]:</strong> [One actionable sentence with a number or timeframe.]</li>\n<li><strong>[Specific action 2]:</strong> [One actionable sentence with specific detail.]</li>\n<li><strong>[Specific action 3]:</strong> [One actionable sentence — what and why.]</li>\n<li><strong>[Specific action 4]:</strong> [One actionable sentence — measurable.]</li>\n</ul>\n\n<h2>Best Foods and Nutrition for ${topicClean}</h2>\n<p>[2-3 sentences: name 4-5 specific foods that help and exactly why. Include the nutrient responsible.]</p>\n<p>[2-3 sentences: foods and drinks to avoid. Practical meal timing tips.]</p>\n\n<h2>Frequently Asked Questions</h2>\n<h3>[Most searched question about ${topic}?]</h3>\n<p>[2-3 sentence answer with a specific fact or number.]</p>\n<h3>[Practical how-to question about managing ${topicFirst}?]</h3>\n<p>[2-3 sentence answer. Concrete and actionable.]</p>\n<h3>[Prevention or long-term management question?]</h3>\n<p>[2-3 sentence answer. Evidence-based and reassuring.]</p>\n\n<h2>Key Takeaways</h2>\n<p>[2-3 sentences: summarize the 3 most important points.]</p>\n<p>[2-3 sentences: warm encouraging close. Remind to consult doctor. End empowering.]</p>\n\n===END===\n\nCRITICAL: No placeholders. 1000-1200 words total. Every paragraph 2-3 real sentences.`;\n\nreturn [{ json: {\n  ...$json,\n  imgQuery1,\n  imgQuery2,\n  imgQuery3,\n  _mistralBody: {\n    model: 'mistral-small-latest',\n    messages: [{ role: 'user', content: prompt }],\n    max_tokens: 2500,\n    temperature: 0.7\n  }\n} }];"
+      },
+      "id": "9e431198-643e-4b12-9983-e5e69434cf99",
+      "name": "Prepare Mistral Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [30592, 1824],
+      "notes": "✅ Updated category IDs: 100-113 + correct mapping"
+    },
+    {
+      "parameters": { "amount": 10 },
+      "id": "b05d46d3-23d3-4a4e-aaae-a5e471acc5aa",
+      "name": "Wait Before Mistral",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [30816, 1824],
+      "webhookId": "wait-mistral-playgams"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.mistral.ai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{ 'Bearer ' + $('Build Config').item.json._mistralKey }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json._mistralBody) }}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "3bd52ca9-591c-456d-93de-0c616d36d270",
+      "name": "Generate Article HTML (Mistral)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [31040, 1824],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const errorData = $input.first().json;\nconst trendData = $('Format Categories for GPT').first().json;\nconst topicClean = (trendData.trendingTopic || 'health').replace(/[^a-zA-Z0-9 ]/g,' ').trim();\nconst topicFirst = topicClean.split(' ').slice(0,3).join(' ');\nreturn [{ json: {\n  ...trendData,\n  title: 'Complete Health and Wellness Guide for a Better Life',\n  articleHTML: '<p>We are preparing expert health content for playgams.com. Please check back soon.</p>',\n  category_id: 105,\n  slug: 'health-guide-' + Date.now(),\n  metaDescription: 'Expert health and wellness tips from playgams.com.',\n  excerpt: 'Discover expert health tips on playgams.com.',\n  tags: ['health','wellness','tips','lifestyle','fitness','nutrition'],\n  imgQuery1: topicFirst + ' health person wellness',\n  imgQuery2: topicFirst + ' medical symptoms doctor',\n  imgQuery3: topicFirst + ' healthy food nutrition diet',\n  _error: true\n} }];"
+      },
+      "id": "817ab006-5141-4767-a283-c241f2c3f764",
+      "name": "Error Handler (Mistral)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [31264, 1920]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.choices?.[0]?.message?.content || '';\nconst trendData = $('Format Categories for GPT').first().json;\nconst topicFallback = trendData.trendingTopic || 'Health and Wellness';\nconst topicClean = topicFallback.replace(/[^a-zA-Z0-9 ]/g,' ').trim();\nconst topicFirst = topicClean.split(' ').slice(0,3).join(' ');\n\n// ✅ UPDATED valid category IDs\nconst validIds = [1,100,101,102,103,104,105,106,107,108,109,110,111,112,113];\n\n// Preserve image queries\nconst imgQuery1 = $('Prepare Mistral Prompt').first().json.imgQuery1 || topicFirst + ' health person wellness';\nconst imgQuery2 = $('Prepare Mistral Prompt').first().json.imgQuery2 || topicFirst + ' medical symptoms doctor';\nconst imgQuery3 = $('Prepare Mistral Prompt').first().json.imgQuery3 || topicFirst + ' healthy food nutrition diet';\n\nif (!raw || raw.length < 100) {\n  return [{ json: {\n    ...trendData, imgQuery1, imgQuery2, imgQuery3,\n    title: topicFallback + ': Complete Health Guide',\n    articleHTML: '', category_id: 105,\n    slug: topicFallback.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').substring(0,60),\n    metaDescription: `Expert tips about ${topicFallback} on playgams.com.`,\n    excerpt: `Discover expert guidance on ${topicFallback} from playgams.com.`,\n    tags: ['health tips','wellness','healthy lifestyle','natural health','fitness','nutrition'],\n    _hasContent: false\n  } }];\n}\n\nconst lines = raw.split('\\n');\nlet title='', slug='', categoryId=105, metaDesc='', tagsRaw='', excerpt='';\nlet articleStart = -1;\n\nfor (let i = 0; i < lines.length; i++) {\n  const t = lines[i].trim();\n  if (t.startsWith('TITLE:'))    title    = t.slice(6).trim();\n  if (t.startsWith('CATEGORY:')) { const n = parseInt(t.slice(9).trim()); categoryId = validIds.includes(n) ? n : 105; }\n  if (t.startsWith('SLUG:'))     slug     = t.slice(5).trim().toLowerCase().replace(/[^a-z0-9-]/g,'').substring(0,60);\n  if (t.startsWith('META:'))     metaDesc = t.slice(5).trim().substring(0,155);\n  if (t.startsWith('TAGS:'))     tagsRaw  = t.slice(5).trim();\n  if (t.startsWith('EXCERPT:'))  excerpt  = t.slice(8).trim();\n  if (t === '===START===') { articleStart = i + 1; break; }\n}\n\nlet articleHTML = '';\nif (articleStart >= 0) {\n  const rest = lines.slice(articleStart);\n  const endIdx = rest.findIndex(l => l.trim() === '===END===');\n  articleHTML = (endIdx >= 0 ? rest.slice(0, endIdx) : rest).join('\\n').trim();\n}\narticleHTML = articleHTML.replace(/^```html\\s*/i,'').replace(/^```\\s*/,'').replace(/```\\s*$/,'').trim();\n\nif (!articleHTML && raw.includes('<h2')) {\n  const firstHTML = Math.min(raw.indexOf('<p>') >= 0 ? raw.indexOf('<p>') : Infinity, raw.indexOf('<h2') >= 0 ? raw.indexOf('<h2') : Infinity);\n  if (firstHTML !== Infinity) articleHTML = raw.slice(firstHTML).replace(/===END===/g,'').trim();\n}\n\nlet tags = tagsRaw.split(',').map(t => t.replace(/[\\[\\]\"']/g,'').trim()).filter(t=>t.length>1).slice(0,6);\nif (tags.length < 3) tags = ['health tips','wellness','healthy lifestyle','natural health','fitness','nutrition'];\n\nif (!title || title.length < 10) title = topicFallback + ': Complete Health Guide';\nif (!slug  || slug.length < 3)   slug  = title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').substring(0,60);\nif (!metaDesc || metaDesc.length < 30) metaDesc = `Expert tips on ${topicFallback} — science-backed advice on playgams.com.`;\nif (!excerpt  || excerpt.length < 20)  excerpt  = `Discover evidence-based guidance on ${topicFallback} from playgams.com.`;\n\nconst hasContent = articleHTML.length > 300 && articleHTML.includes('<h2');\n\nreturn [{ json: {\n  ...trendData, imgQuery1, imgQuery2, imgQuery3,\n  title, articleHTML: hasContent ? articleHTML : '',\n  category_id: categoryId, slug, metaDescription: metaDesc,\n  excerpt, tags, _hasContent: hasContent\n} }];"
+      },
+      "id": "1e0ac07f-2131-4bda-9012-74b663c63c82",
+      "name": "Extract & Store HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [31264, 1728]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.unsplash.com/search/photos?query=' + encodeURIComponent($json.imgQuery1 || ($json.trendingTopic + ' health person')) + '&per_page=10&order_by=relevant&orientation=landscape&content_filter=high' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Authorization", "value": "={{ 'Client-ID ' + $('Build Config').item.json._unsplashKey }}" }]
+        },
+        "options": {}
+      },
+      "id": "img-fetch-1",
+      "name": "Fetch Inline Image 1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [31488, 1632],
+      "notes": "Image for H2 #1 — topic overview/person"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.unsplash.com/search/photos?query=' + encodeURIComponent($json.imgQuery2 || ($json.trendingTopic + ' medical symptoms')) + '&per_page=10&order_by=relevant&orientation=landscape&content_filter=high' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Authorization", "value": "={{ 'Client-ID ' + $('Build Config').item.json._unsplashKey }}" }]
+        },
+        "options": {}
+      },
+      "id": "img-fetch-2",
+      "name": "Fetch Inline Image 2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [31488, 1824],
+      "notes": "Image for H2 #3 — warning signs/symptoms"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.unsplash.com/search/photos?query=' + encodeURIComponent($json.imgQuery3 || ($json.trendingTopic + ' healthy food nutrition')) + '&per_page=10&order_by=relevant&orientation=landscape&content_filter=high' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Authorization", "value": "={{ 'Client-ID ' + $('Build Config').item.json._unsplashKey }}" }]
+        },
+        "options": {}
+      },
+      "id": "img-fetch-3",
+      "name": "Fetch Inline Image 3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [31488, 2016],
+      "notes": "Image for H2 #5 — foods and nutrition"
+    },
+    {
+      "parameters": {
+        "mode": "combineBySql",
+        "query": "SELECT * FROM input1"
+      },
+      "id": "merge-images",
+      "name": "Merge Images",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [31712, 1824],
+      "notes": "✅ Waits for all 3 image nodes to complete before Enhance Article"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// ENHANCE ARTICLE — reads pre-fetched images from Merge node\n// All 3 Unsplash results arrive via named node references\n// NO $http calls — 100% reliable\n// ✅ Updated category IDs: 100-113\n// ============================================================\nconst d = $('Extract & Store HTML').first().json;\nconst includeCTA = d.includeCTA || false;\nconst articleTopic = d.trendingTopic || d.title || 'health';\n\n// ── Read pre-fetched Unsplash results ─────────────────────────\nfunction pickBestImage(nodeName) {\n  try {\n    const apiResponse = $(nodeName).first().json;\n    const results = (apiResponse && apiResponse.results) ? apiResponse.results : [];\n    if (results.length === 0) return null;\n    const pick = results[Math.floor(Math.random() * Math.min(5, results.length))];\n    if (!pick || !pick.urls) return null;\n    return {\n      url:   pick.urls.regular || pick.urls.small || '',\n      alt:   pick.alt_description || '',\n      pName: (pick.user && pick.user.name) ? pick.user.name : 'Unsplash',\n      pUrl:  (pick.user && pick.user.links && pick.user.links.html) ? pick.user.links.html : 'https://unsplash.com',\n      pgUrl: (pick.links && pick.links.html) ? pick.links.html : 'https://unsplash.com'\n    };\n  } catch(e) {\n    return null;\n  }\n}\n\nconst img1 = pickBestImage('Fetch Inline Image 1');\nconst img2 = pickBestImage('Fetch Inline Image 2');\nconst img3 = pickBestImage('Fetch Inline Image 3');\n\n// Map: H2 position → image\nconst imgMap = { 1: img1, 3: img2, 5: img3 };\n\n// ── Build image HTML block ────────────────────────────────────\nfunction makeImgBlock(img, headingText) {\n  if (!img || !img.url) return '';\n  const alt = ((headingText || img.alt || articleTopic) + ' — playgams.com').replace(/\"/g,\"'\").substring(0,120);\n  const credit = img.pName\n    ? `<p style=\"font-size:11px;color:#999;text-align:center;margin:5px 0 0;font-style:italic;\">📷 Photo by <a href=\"${img.pUrl}?utm_source=playgams&utm_medium=referral\" target=\"_blank\" rel=\"noopener\">${img.pName}</a> on <a href=\"${img.pgUrl}?utm_source=playgams&utm_medium=referral\" target=\"_blank\" rel=\"noopener\">Unsplash</a></p>`\n    : '';\n  return `<div style=\"margin:24px 0 32px;text-align:center;\">\n<img src=\"${img.url}&w=800&h=450&fit=crop&auto=format&q=80\" alt=\"${alt}\" width=\"800\" height=\"450\" style=\"width:100%;max-width:760px;height:auto;border-radius:10px;display:block;margin:0 auto;\" loading=\"lazy\"/>\n${credit}\n</div>`;\n}\n\n// ── Outbound authority sources ────────────────────────────────\nconst ALL_SOURCES = [\n  { name: 'Mayo Clinic', url: 'https://www.mayoclinic.org/' },\n  { name: 'Harvard Health', url: 'https://www.health.harvard.edu/' },\n  { name: 'WebMD', url: 'https://www.webmd.com/' },\n  { name: 'Healthline', url: 'https://www.healthline.com/' },\n  { name: 'NHS UK', url: 'https://www.nhs.uk/' },\n  { name: 'CDC', url: 'https://www.cdc.gov/' },\n  { name: 'Cleveland Clinic', url: 'https://my.clevelandclinic.org/' },\n  { name: 'Johns Hopkins Medicine', url: 'https://www.hopkinsmedicine.org/' }\n];\nconst seed = (d.slug || 'health').split('').reduce((a,c)=>a+c.charCodeAt(0),0);\nconst sources = ALL_SOURCES.map((s,i)=>({s,k:(seed*31+i*17)%100})).sort((a,b)=>a.k-b.k).map(x=>x.s).slice(0,4);\n\n// ── Internal links ────────────────────────────────────────────\nconst ALL_INTERNAL = [\n  { anchor:'general health tips',     url:'https://playgams.com/category/general-health/' },\n  { anchor:'fitness and exercise',    url:'https://playgams.com/category/fitness-exercise/' },\n  { anchor:'mental health support',   url:'https://playgams.com/category/mental-health/' },\n  { anchor:'preventive healthcare',   url:'https://playgams.com/category/preventive-healthcare/' },\n  { anchor:'lifestyle and wellness',  url:'https://playgams.com/category/lifestyle-wellness/' },\n  { anchor:'diseases and conditions', url:'https://playgams.com/category/diseases-conditions/' },\n  { anchor:'medical treatments',      url:'https://playgams.com/category/medical-treatments/' },\n  { anchor:\"women's health\",          url:'https://playgams.com/category/womens-health/' },\n  { anchor:\"men's health\",            url:'https://playgams.com/category/mens-health/' },\n  { anchor:'alternative medicine',    url:'https://playgams.com/category/alternative-medicine/' }\n];\nconst internals = ALL_INTERNAL.map((l,i)=>({l,k:(seed*19+i*13)%100})).sort((a,b)=>a.k-b.k).map(x=>x.l).slice(0,4);\n\n// ── Get article HTML ──────────────────────────────────────────\nlet html = d.articleHTML || '';\nif (!html || html.length < 200) {\n  html = `<p>We are preparing expert health content on <strong>${articleTopic}</strong>. Check back soon on playgams.com.</p>\n<h2>Why This Health Topic Matters</h2>\n<p>Health education helps you make better daily decisions. Our expert team brings you accurate, actionable information.</p>\n<h2>Explore Our Health Library</h2>\n<p>Browse our health articles covering fitness, nutrition, mental health, and more on playgams.com.</p>`;\n}\n\n// ── Process article by H2 sections ───────────────────────────\nconst h2Regex = /(<h2[^>]*>[\\s\\S]*?<\\/h2>)/gi;\nconst parts = html.split(h2Regex);\n\nlet result = '';\nlet h2Count = 0;\nlet outboundUsed = 0;\nlet internalUsed = 0;\nlet imgInserted = 0;\n\nfor (let i = 0; i < parts.length; i++) {\n  const part = parts[i];\n\n  if (/<h2/i.test(part)) {\n    h2Count++;\n    const withId = !/id=\"/i.test(part)\n      ? part.replace(/<h2/i, `<h2 id=\"sec-${h2Count}\"`)\n      : part;\n    result += withId;\n  } else {\n    let content = part;\n\n    // Outbound citation after 1st </p> in sections 1-4\n    if (outboundUsed < 4 && h2Count >= 1 && h2Count <= 5 && content.includes('</p>')) {\n      const src = sources[outboundUsed];\n      if (src) {\n        let cnt = 0;\n        content = content.replace(/<\\/p>/gi, m => {\n          cnt++;\n          if (cnt === 1) return `</p>\\n<p style=\"font-size:13px;color:#555;font-style:italic;border-left:3px solid #cbd5e1;padding-left:12px;margin:10px 0 14px;\">According to <a href=\"${src.url}\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:#0066cc;\">${src.name}</a>, consistent evidence-based health choices significantly improve long-term outcomes.</p>`;\n          return m;\n        });\n        outboundUsed++;\n      }\n    }\n\n    // Internal link every 2nd H2\n    if (internalUsed < 4 && h2Count > 0 && h2Count % 2 === 0 && content.includes('</p>')) {\n      const link = internals[Math.min(internalUsed, internals.length - 1)];\n      if (link) {\n        const lastClose = content.lastIndexOf('</p>');\n        if (lastClose !== -1) {\n          content = content.slice(0, lastClose) +\n            ` For more guidance, explore our <a href=\"${link.url}\" style=\"color:#0066cc;\">${link.anchor}</a> section.` +\n            content.slice(lastClose);\n          internalUsed++;\n        }\n      }\n    }\n\n    // Insert image after matching section\n    if (imgMap[h2Count] && content.trim().length > 20) {\n      const imgObj = imgMap[h2Count];\n      const prevH2 = parts[i - 1] || '';\n      const headingText = prevH2.replace(/<[^>]*>/g,'').trim();\n      const imgBlock = makeImgBlock(imgObj, headingText);\n      if (imgBlock) {\n        content += '\\n' + imgBlock;\n        imgInserted++;\n        delete imgMap[h2Count];\n      }\n    }\n\n    result += content;\n  }\n}\n\n// ── Table of Contents ─────────────────────────────────────────\nconst allH2Tags = result.match(/<h2[^>]*>([\\s\\S]*?)<\\/h2>/gi) || [];\nlet toc = `<div style=\"background:#f0f7ff;border:1px solid #bfdbfe;border-radius:8px;padding:16px 22px;margin:0 0 28px;\">\n<p style=\"font-weight:700;font-size:15px;margin:0 0 10px;color:#1e3a5f;\">📋 In This Article</p>\n<ul style=\"margin:0;padding-left:18px;line-height:1.9;\">`;\nallH2Tags.forEach((tag, idx) => {\n  const text = tag.replace(/<[^>]*>/g,'').trim();\n  const idM = tag.match(/id=\"([^\"]+)\"/);\n  const id = idM ? idM[1] : 'sec-' + (idx + 1);\n  if (!text.toLowerCase().includes('in this article') && text.length > 2) {\n    toc += `\\n  <li><a href=\"#${id}\" style=\"color:#1d4ed8;text-decoration:none;font-size:14px;\">${text}</a></li>`;\n  }\n});\ntoc += '\\n</ul>\\n</div>\\n';\n\n// Remove existing TOC\nresult = result.replace(/<div[^>]*>[\\s\\S]{0,50}In This Article[\\s\\S]*?<\\/ul>[\\s\\S]*?<\\/div>/i, '');\n\n// ── CTA (every 20th article only) ────────────────────────────\nconst cta = includeCTA\n  ? `\\n<div style=\"background:#f0fdf4;border:2px solid #22c55e;border-radius:10px;padding:20px 24px;margin:32px 0;text-align:center;\">\n<p style=\"margin:0 0 8px;font-size:15px;font-weight:600;color:#166534;\">Want more expert health tips?</p>\n<p style=\"margin:0 0 14px;font-size:14px;color:#374151;\">Browse our full library of evidence-based health articles on playgams.com.</p>\n<a href=\"https://playgams.com/category/general-health/\" style=\"display:inline-block;background:#16a34a;color:#fff;padding:10px 24px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px;\">Browse Health Articles →</a>\n</div>\\n`\n  : '';\n\n// ── Medical disclaimer ────────────────────────────────────────\nconst disclaimer = `<div style=\"background:#f8fafc;border-left:4px solid #94a3b8;padding:14px 18px;margin-top:36px;border-radius:0 6px 6px 0;font-size:12px;color:#64748b;line-height:1.7;\">\n<strong>Medical Disclaimer:</strong> This article is for general educational and informational purposes only. It does not constitute medical advice, diagnosis, or treatment. Always consult a qualified healthcare professional before making health-related decisions. Individual results may vary. &copy; playgams.com — All rights reserved.\n</div>`;\n\nconst finalHTML = toc + result + cta + disclaimer;\n\nreturn [{ json: {\n  ...d,\n  articleHTML: finalHTML,\n  _imgInserted: imgInserted,\n  _outboundLinks: outboundUsed,\n  _internalLinks: internalUsed,\n  _finalLength: finalHTML.length,\n  _img1: !!(img1 && img1.url),\n  _img2: !!(img2 && img2.url),\n  _img3: !!(img3 && img3.url)\n} }];"
+      },
+      "id": "58f91de9-e18d-4a8a-9cb9-018fce19d550",
+      "name": "Enhance Article",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [31936, 1824],
+      "notes": "✅ Reads images from named nodes after Merge | No $http | Updated category IDs"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $json;\n// ✅ UPDATED valid category IDs\nconst validIds = [1,100,101,102,103,104,105,106,107,108,109,110,111,112,113];\nconst title = (d.title && d.title.length > 10) ? d.title : (d.trendingTopic || 'Complete Health Guide');\nconst slug  = (d.slug  && d.slug.length  > 3)  ? d.slug  : title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').substring(0,60);\nconst catId = validIds.includes(Number(d.category_id)) ? Number(d.category_id) : 105;\nconst tags  = (d.tags && Array.isArray(d.tags) && d.tags.length >= 3) ? d.tags : ['health tips','wellness','healthy lifestyle','natural remedies','preventive health','nutrition'];\nconst meta  = (d.metaDescription && d.metaDescription.length > 30) ? d.metaDescription : `Expert tips about ${title.substring(0,50)} — science-backed advice on playgams.com.`;\nconst excpt = (d.excerpt && d.excerpt.length > 20) ? d.excerpt : `Discover expert health guidance about ${d.trendingTopic || 'wellness'} on playgams.com.`;\nconst imgKw = d.trendingTopic ? [d.trendingTopic + ' health', d.trendingTopic + ' wellness', 'healthy lifestyle'] : ['healthy lifestyle','wellness care','health nutrition'];\nreturn [{ json: { ...d, title, slug, category_id: catId, tags, imageKeywords: imgKw, metaDescription: meta, excerpt: excpt } }];"
+      },
+      "id": "7a41cce8-228d-4233-98f1-9732208883c3",
+      "name": "Parse & Validate Article",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [32160, 1824]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.unsplash.com/search/photos?query=' + encodeURIComponent(($json.imageKeywords && $json.imageKeywords.length > 0) ? $json.imageKeywords[0] : ($json.title + ' health')) + '&per_page=10&order_by=relevant&orientation=landscape&content_filter=high' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Authorization", "value": "={{ 'Client-ID ' + $('Build Config').item.json._unsplashKey }}" }]
+        },
+        "options": {}
+      },
+      "id": "0cadb53c-dc42-4b54-96e3-e320ba1272c8",
+      "name": "Fetch Featured Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [32384, 1824]
+    },
+    {
+      "parameters": {
+        "jsCode": "const STATIC_USED_IMAGES_KEY = 'usedImageIds';\nconst results = $json.results || [];\nconst artData = $('Parse & Validate Article').first().json;\nlet usedImgMap = {};\ntry { usedImgMap = JSON.parse($getWorkflowStaticData('global')[STATIC_USED_IMAGES_KEY] || '{}'); } catch(e) {}\nconst today = new Date().toISOString().slice(0,10);\nconst cutoff = new Date(); cutoff.setDate(cutoff.getDate()-30);\nObject.keys(usedImgMap).forEach(d => { if (d < cutoff.toISOString().slice(0,10)) delete usedImgMap[d]; });\nconst allUsedIds = Object.values(usedImgMap).flat();\nlet freshResults = results.filter(r => r.id && !allUsedIds.includes(r.id));\nif (freshResults.length === 0) freshResults = results;\nconst selected = freshResults.length > 0 ? freshResults[Math.floor(Math.random() * Math.min(5, freshResults.length))] : null;\nlet imgUrl, imgId, photographerName, photographerUrl, unsplashPageUrl;\nif (selected) {\n  imgUrl = selected.urls?.regular || selected.urls?.small || 'https://images.unsplash.com/photo-1498837167922-ddd27525d352';\n  imgId = selected.id;\n  photographerName = selected.user?.name || 'Unsplash Photographer';\n  photographerUrl = selected.user?.links?.html || 'https://unsplash.com';\n  unsplashPageUrl = selected.links?.html || 'https://unsplash.com';\n} else {\n  imgUrl = 'https://images.unsplash.com/photo-1498837167922-ddd27525d352';\n  imgId = 'fallback_default';\n  photographerName = 'National Cancer Institute';\n  photographerUrl = 'https://unsplash.com/@nci';\n  unsplashPageUrl = 'https://unsplash.com';\n}\nif (!usedImgMap[today]) usedImgMap[today] = [];\nif (!usedImgMap[today].includes(imgId)) usedImgMap[today].push(imgId);\n$getWorkflowStaticData('global')[STATIC_USED_IMAGES_KEY] = JSON.stringify(usedImgMap);\nreturn [{ json: { ...artData, _imageUrl: imgUrl + '&w=1200&h=630&fit=crop&auto=format&q=80', _imageAlt: artData.title || '', _imageId: imgId, _photographerName: photographerName, _photographerUrl: photographerUrl, _unsplashPageUrl: unsplashPageUrl } }];"
+      },
+      "id": "7b87b900-2b4d-4573-bb35-221fc10c923a",
+      "name": "Build Image URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [32608, 1824]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json._imageUrl }}",
+        "options": { "response": { "response": { "responseFormat": "file" } } }
+      },
+      "id": "34e99c9d-ea9d-443a-9f09-e57d40dfd963",
+      "name": "Download Image Binary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [32832, 1824]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Build Config').item.json._wpBase }}/wp-json/wp/v2/media",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{ $('Build Config').item.json._auth }}" },
+            { "name": "Content-Disposition", "value": "={{ 'attachment; filename=health-' + Date.now() + '.jpg' }}" },
+            { "name": "Content-Type", "value": "image/jpeg" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": { "timeout": 30000 }
+      },
+      "id": "0a9f64f9-ed7b-433a-a939-212cdfdb3ee3",
+      "name": "Upload Media to WP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [33056, 1824]
+    },
+    {
+      "parameters": {
+        "jsCode": "const mediaResp = $json;\nconst artData = $('Parse & Validate Article').first().json;\nconst mediaId = mediaResp.id || 0;\nconst sourceUrl = mediaResp.source_url || '';\nlet finalHTML = artData.articleHTML || '';\nconst photographerName = $('Build Image URL').first().json._photographerName || 'Unsplash Photographer';\nconst photographerUrl = $('Build Image URL').first().json._photographerUrl || 'https://unsplash.com';\nconst unsplashPageUrl = $('Build Image URL').first().json._unsplashPageUrl || 'https://unsplash.com';\nconst altText = (artData.title || 'Health Article').replace(/\"/g, '');\nif (mediaId && sourceUrl) {\n  const imgBlock = `<figure class=\"wp-block-image size-large\" style=\"margin-bottom:28px;\">\n<img src=\"${sourceUrl}\" alt=\"${altText}\" style=\"width:100%;border-radius:10px;\"/>\n<figcaption style=\"font-size:11px;color:#888;text-align:center;margin-top:6px;\">📷 Photo by <a href=\"${photographerUrl}?utm_source=playgams&utm_medium=referral\" target=\"_blank\" rel=\"noopener\">${photographerName}</a> on <a href=\"${unsplashPageUrl}?utm_source=playgams&utm_medium=referral\" target=\"_blank\" rel=\"noopener\">Unsplash</a> — Used under the <a href=\"https://unsplash.com/license\" target=\"_blank\" rel=\"noopener\">Unsplash License</a></figcaption>\n</figure>\\n`;\n  finalHTML = imgBlock + finalHTML;\n}\nreturn [{ json: { ...artData, _mediaId: mediaId, articleHTML: finalHTML } }];"
+      },
+      "id": "ef4eb348-dcaa-4348-bcf8-80294de51aba",
+      "name": "Map Media ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [33280, 1824]
+    },
+    {
+      "parameters": {
+        "jsCode": "const artData = $('Map Media ID').first().json;\nreturn [{ json: { ...artData, _postBody: { title: artData.title, content: artData.articleHTML, slug: artData.slug, status: 'publish', categories: [artData.category_id || 105], featured_media: artData._mediaId || 0, excerpt: artData.excerpt || '' } } }];"
+      },
+      "id": "461a3dfe-5b96-4544-8941-55bee4129570",
+      "name": "Prepare Post Body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [33504, 1824]
+    },
+    {
+      "parameters": {
+        "jsCode": "const artData = $('Map Media ID').first().json;\nconst tags = artData.tags || [];\nconst wpBase = $('Build Config').item.json._wpBase;\nconst auth = $('Build Config').item.json._auth;\nconst tagIds = [];\nfor (const tagName of tags) {\n  const slug = tagName.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');\n  try {\n    const searchRes = await $http.get(`${wpBase}/wp-json/wp/v2/tags?search=${encodeURIComponent(tagName)}&per_page=5`, { headers: { 'Authorization': auth } });\n    const existing = searchRes.data?.find(t => t.slug === slug || t.name.toLowerCase() === tagName.toLowerCase());\n    if (existing) tagIds.push(existing.id);\n    else {\n      const createRes = await $http.post(`${wpBase}/wp-json/wp/v2/tags`, { name: tagName, slug }, { headers: { 'Authorization': auth, 'Content-Type': 'application/json' } });\n      if (createRes.data?.id) tagIds.push(createRes.data.id);\n    }\n  } catch(e) { /* skip */ }\n}\nreturn [{ json: { ...artData, _tagIds: tagIds } }];"
+      },
+      "id": "f4f67f7b-0dee-4ace-b6bf-1a660d689dfa",
+      "name": "Create WP Tags",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [33728, 1824]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Build Config').item.json._wpBase }}/wp-json/wp/v2/posts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{ $('Build Config').item.json._auth }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: $('Prepare Post Body').item.json._postBody.title, content: $('Prepare Post Body').item.json._postBody.content, slug: $('Prepare Post Body').item.json._postBody.slug, status: 'publish', categories: $('Prepare Post Body').item.json._postBody.categories, featured_media: $('Prepare Post Body').item.json._postBody.featured_media, excerpt: $('Prepare Post Body').item.json._postBody.excerpt, tags: $('Create WP Tags').item.json._tagIds || [] }) }}",
+        "options": { "timeout": 30000 }
+      },
+      "id": "e48653e6-83b8-48c8-85be-49c856cb7750",
+      "name": "Publish WordPress Post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [33952, 1824]
+    },
+    {
+      "parameters": {
+        "content": "## 🌐 playgams.com — Auto Health Blog\n**Licensed:** 20-Mar-2026 → 20-Mar-2027\n\n✅ Updated Category IDs: 100-113\n✅ 3 inline images via dedicated HTTP nodes\n✅ Merge node waits for all 3 images\n✅ Enhance Article reads via named refs\n✅ 1000-1200 words | SEO | AdSense\n✅ TOC + authority + internal links\n✅ Medical disclaimer every post\n🔴 Auto-stops: 20-Mar-2027\n\n📋 CATEGORY MAP:\n100=Alt Medicine | 101=Beauty\n102=Child | 103=Diseases\n104=Fitness | 105=General Health\n106=Health News | 107=Lifestyle\n108=Medical | 109=Men's Health\n110=Mental | 111=Preventive\n112=Sexual | 113=Women's",
+        "height": 320, "width": 440, "color": 4
+      },
+      "id": "9f22a7f8-afd9-488c-af2d-7a9dd5d6f718",
+      "name": "Sticky Note - Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [27904, 1440]
+    },
+    {
+      "parameters": {
+        "content": "## 📸 IMAGE ARCHITECTURE FIX\n\n❌ OLD BUG: Fan-out to 3 nodes without\n   Merge = Image 2 & 3 not executed\n   when Enhance Article runs\n\n✅ FIX: Add Merge node (combineBySql)\n   Extract & Store HTML\n     → Fetch Inline Image 1 ┐\n     → Fetch Inline Image 2 ├→ Merge → Enhance\n     → Fetch Inline Image 3 ┘\n\nMerge waits for ALL 3 to complete.\nEnhance reads via $(nodeName).first()\n\nImage queries:\n#1: [topic] health person wellness\n#2: [topic] medical symptoms doctor  \n#3: [topic] healthy food nutrition",
+        "height": 280, "width": 440, "color": 5
+      },
+      "id": "63dfd99d-d8df-4b77-857b-3fc54a25b6b0",
+      "name": "Sticky Note - Images",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [31440, 1440]
+    }
+  ],
+  "connections": {
+    "Morning Trigger 9AM":             { "main": [[{ "node": "Set Slot Morning", "type": "main", "index": 0 }]] },
+    "Evening Trigger 4PM":             { "main": [[{ "node": "Set Slot Evening", "type": "main", "index": 0 }]] },
+    "Set Slot Morning":                { "main": [[{ "node": "🔐 Licence Expiry Check", "type": "main", "index": 0 }]] },
+    "Set Slot Evening":                { "main": [[{ "node": "🔐 Licence Expiry Check", "type": "main", "index": 0 }]] },
+    "🔐 Licence Expiry Check":         { "main": [[{ "node": "Should Send Email?", "type": "main", "index": 0 }]] },
+    "Should Send Email?": {
+      "main": [
+        [{ "node": "📧 Email Buyer (Brevo)", "type": "main", "index": 0 }, { "node": "📧 Alert Owner (Brevo)", "type": "main", "index": 0 }],
+        [{ "node": "Fetch Google Trends RSS", "type": "main", "index": 0 }]
+      ]
+    },
+    "📧 Email Buyer (Brevo)":          { "main": [[{ "node": "Continue Workflow", "type": "main", "index": 0 }]] },
+    "📧 Alert Owner (Brevo)":          { "main": [[{ "node": "Continue Workflow", "type": "main", "index": 1 }]] },
+    "Continue Workflow":               { "main": [[{ "node": "Fetch Google Trends RSS", "type": "main", "index": 0 }]] },
+    "Fetch Google Trends RSS":         { "main": [[{ "node": "Parse & Randomize Trends", "type": "main", "index": 0 }]] },
+    "Parse & Randomize Trends":        { "main": [[{ "node": "⚙️ SETUP", "type": "main", "index": 0 }]] },
+    "⚙️ SETUP":                        { "main": [[{ "node": "Build Config", "type": "main", "index": 0 }]] },
+    "Build Config":                    { "main": [[{ "node": "Fetch WP Categories", "type": "main", "index": 0 }]] },
+    "Fetch WP Categories":             { "main": [[{ "node": "Format Categories for GPT", "type": "main", "index": 0 }]] },
+    "Format Categories for GPT":       { "main": [[{ "node": "Prepare Mistral Prompt", "type": "main", "index": 0 }]] },
+    "Prepare Mistral Prompt":          { "main": [[{ "node": "Wait Before Mistral", "type": "main", "index": 0 }]] },
+    "Wait Before Mistral":             { "main": [[{ "node": "Generate Article HTML (Mistral)", "type": "main", "index": 0 }]] },
+    "Generate Article HTML (Mistral)": {
+      "main": [
+        [{ "node": "Extract & Store HTML", "type": "main", "index": 0 }],
+        [{ "node": "Error Handler (Mistral)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Extract & Store HTML": {
+      "main": [[
+        { "node": "Fetch Inline Image 1", "type": "main", "index": 0 },
+        { "node": "Fetch Inline Image 2", "type": "main", "index": 0 },
+        { "node": "Fetch Inline Image 3", "type": "main", "index": 0 }
+      ]]
+    },
+    "Error Handler (Mistral)": {
+      "main": [[
+        { "node": "Fetch Inline Image 1", "type": "main", "index": 0 },
+        { "node": "Fetch Inline Image 2", "type": "main", "index": 0 },
+        { "node": "Fetch Inline Image 3", "type": "main", "index": 0 }
+      ]]
+    },
+    "Fetch Inline Image 1":  { "main": [[{ "node": "Merge Images", "type": "main", "index": 0 }]] },
+    "Fetch Inline Image 2":  { "main": [[{ "node": "Merge Images", "type": "main", "index": 1 }]] },
+    "Fetch Inline Image 3":  { "main": [[{ "node": "Merge Images", "type": "main", "index": 2 }]] },
+    "Merge Images":          { "main": [[{ "node": "Enhance Article", "type": "main", "index": 0 }]] },
+    "Enhance Article":       { "main": [[{ "node": "Parse & Validate Article", "type": "main", "index": 0 }]] },
+    "Parse & Validate Article": { "main": [[{ "node": "Fetch Featured Image", "type": "main", "index": 0 }]] },
+    "Fetch Featured Image":  { "main": [[{ "node": "Build Image URL", "type": "main", "index": 0 }]] },
+    "Build Image URL":       { "main": [[{ "node": "Download Image Binary", "type": "main", "index": 0 }]] },
+    "Download Image Binary": { "main": [[{ "node": "Upload Media to WP", "type": "main", "index": 0 }]] },
+    "Upload Media to WP":    { "main": [[{ "node": "Map Media ID", "type": "main", "index": 0 }]] },
+    "Map Media ID":          { "main": [[{ "node": "Prepare Post Body", "type": "main", "index": 0 }]] },
+    "Prepare Post Body":     { "main": [[{ "node": "Create WP Tags", "type": "main", "index": 0 }]] },
+    "Create WP Tags":        { "main": [[{ "node": "Publish WordPress Post", "type": "main", "index": 0 }]] }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "548ecc8c8b66354542236271705c5fba15257bfeeb6a0590df013e77efa360fb"
+  }
+}
